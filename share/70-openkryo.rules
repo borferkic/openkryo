@@ -1,0 +1,4 @@
+# OpenKryo: gives the logged-in user access to the Cryo Controller (Intel Cryo
+# Cooling board, Gen II: Nordic/Zephyr CDC-ACM 2fe3:0100) without sudo or the uucp
+# group. "uaccess" grants an ACL to whoever holds the seat, and only while they do.
+SUBSYSTEM=="tty", ATTRS{idVendor}=="2fe3", ATTRS{idProduct}=="0100", TAG+="uaccess"

@@ -1,0 +1,12 @@
+[Unit]
+Description=OpenKryo: keep the Cryo Controller's serial port open
+
+[Service]
+# The board resets itself every ~21 s unless a host opens its port soon after it
+# appears. This holds the port open and answers it, and reopens it when it returns.
+ExecStart=@BINDIR@/openkryo daemon
+Restart=on-failure
+RestartSec=2
+
+[Install]
+WantedBy=default.target

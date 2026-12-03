@@ -1,0 +1,11 @@
+[Desktop Entry]
+Type=Application
+Name=OpenKryo
+Comment=Monitor for the Intel Cryo Cooling controller
+Comment[es]=Monitor del controlador Intel Cryo Cooling
+Comment[da]=Overvågning af Intel Cryo Cooling-controlleren
+Exec=openkryo
+Icon=openkryo
+Terminal=false
+Categories=System;Monitor;
+StartupWMClass=openkryo
