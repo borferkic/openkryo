@@ -5,5 +5,24 @@
         <file alias="i18n/en.json">i18n/en.json</file>
         <file alias="i18n/da.json">i18n/da.json</file>
         <file alias="i18n/es.json">i18n/es.json</file>
+        <file>icons/cooling.svg</file>
+        <file>icons/dew.svg</file>
+        <file>icons/diagnostics.svg</file>
+        <file>icons/export.svg</file>
+        <file>icons/fan.svg</file>
+        <file>icons/humidity.svg</file>
+        <file>icons/info.svg</file>
+        <file>icons/log.svg</file>
+        <file>icons/off.svg</file>
+        <file>icons/overview.svg</file>
+        <file>icons/power.svg</file>
+        <file>icons/pump.svg</file>
+        <file>icons/quiet.svg</file>
+        <file>icons/settings.svg</file>
+        <file>icons/shield.svg</file>
+        <file>icons/tec.svg</file>
+        <file>icons/tests.svg</file>
+        <file>icons/thermometer.svg</file>
+        <file>icons/warning.svg</file>
     </qresource>
 </RCC>

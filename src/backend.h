@@ -2,6 +2,7 @@
 
 #include <QFileSystemWatcher>
 #include <QObject>
+#include <QUrl>
 #include <QTimer>
 #include <QVariantList>
 
@@ -46,10 +47,23 @@ class Backend : public QObject {
     Q_PROPERTY(double tecVoltage READ tecVoltage NOTIFY readingsChanged)
     Q_PROPERTY(double tecCurrent READ tecCurrent NOTIFY readingsChanged)
 
-    // The cooling test. coolBlocker says why it can't start: "offline", "power" (the board
+    // The cooling test. coolBlocker says why it can't start: "offline", "starting" (no readings yet), "power" (the board
     // doesn't see its 12 V), "pump" (nothing carries the heat away), or empty when it can.
     Q_PROPERTY(bool cooling READ cooling NOTIFY coolingChanged)
+    // Seconds left in a timed test; 0 while holding a temperature with no time limit.
     Q_PROPERTY(int coolRemaining READ coolRemaining NOTIFY coolingChanged)
+    // The temperature the plates are being held at now; for quiet and power it moves with
+    // the dew point.
+    Q_PROPERTY(double coolTarget READ coolTarget NOTIFY coolingChanged)
+    // off, quiet, power, insulated, or test (a fixed bench target from startCooling).
+    Q_PROPERTY(QString coolMode READ coolMode NOTIFY coolingChanged)
+    // The insulated mode cools below the dew point, so it is offered only after the user says
+    // the socket is insulated. Not remembered between runs on purpose.
+    // The radiator fans' duty in percent as we last set it, or -1 while the board runs them itself.
+    Q_PROPERTY(int fanPwm READ fanPwm NOTIFY coolingChanged)
+    // The same for the pump.
+    Q_PROPERTY(int pumpPwm READ pumpPwm NOTIFY coolingChanged)
+    Q_PROPERTY(bool socketInsulated READ socketInsulated WRITE setSocketInsulated NOTIFY coolingChanged)
     Q_PROPERTY(QString coolBlocker READ coolBlocker NOTIFY readingsChanged)
     Q_PROPERTY(QString coolStopReason READ coolStopReason NOTIFY coolingChanged)
 
@@ -71,8 +85,23 @@ public:
 
     // Asks the board to hold the TEC at `target` degrees (sent as an offset from the dew
     // point) and turns it on; it turns itself off after the limit. Does nothing when blocked.
-    Q_INVOKABLE void startCooling(double target = 0.0);
+    // With `timed`, it turns itself off after the limit; without, it holds `target` until
+    // stopped, following the dew point as it moves.
+    Q_INVOKABLE void startCooling(double target = 0.0, bool timed = true);
     Q_INVOKABLE void stopCooling(const QString &reason = QStringLiteral("user"));
+    // Daily modes. quiet: 28 °C but never closer than 2 °C to the dew point; power: 1 °C above
+    // the dew point; insulated: 18 °C regardless (needs socketInsulated); off: TEC off.
+    Q_INVOKABLE void setCoolMode(const QString &mode);
+    // Clamped to 30-100 %, and to at least 40 % while the TEC is on: the radiator carries
+    // the Peltier's heat away.
+    Q_INVOKABLE void setFanPwm(int percent);
+    // Clamped to 50-100 %, and to at least 80 % (Intel's fixed duty) while the TEC is on: the
+    // pump carries the heat off the Peltier's hot side.
+    Q_INVOKABLE void setPumpPwm(int percent);
+    // Writes the log, oldest first, as tab-separated text. Returns false if the file can't be written.
+    Q_INVOKABLE bool exportLog(const QUrl &to) const;
+    // Turns the TEC off and restarts the board's firmware (RESET_BOARD).
+    Q_INVOKABLE void resetBoard();
 
     QString state() const { return m_state; }
     QString devicePath() const { return m_devicePath; }
@@ -96,6 +125,12 @@ public:
     double tecCurrent() const { return m_tecCurrent; }
     bool cooling() const { return m_cooling; }
     int coolRemaining() const { return m_coolRemaining; }
+    double coolTarget() const;
+    QString coolMode() const { return m_cooling ? m_coolMode : QStringLiteral("off"); }
+    bool socketInsulated() const { return m_socketInsulated; }
+    int fanPwm() const { return m_fanPwm; }
+    int pumpPwm() const { return m_pumpPwm; }
+    void setSocketInsulated(bool insulated);
     QString coolBlocker() const;
     QString coolStopReason() const { return m_coolStopReason; }
 
@@ -140,5 +175,15 @@ private:
     bool m_cooling = false;
     int m_coolLimit = 120;
     int m_coolRemaining = 0;
+    bool m_coolTimed = true;
+    double m_coolTarget = 0;
+    QString m_coolMode = QStringLiteral("test");
+    bool m_socketInsulated = false;
+    int m_fanPwm = -1;
+    int m_pumpPwm = -1;
+    void sendPwm(quint8 op, int percent);
+    void beginCooling(const QString &detail);
+    double m_sentDewPoint = 0; // the dew point the last offset was worked out from
+    void sendTarget();
     QString m_coolStopReason;
 };

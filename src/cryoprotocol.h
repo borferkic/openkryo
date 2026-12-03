@@ -30,6 +30,8 @@ enum Op : quint8 {
     SetD = 0x17,
     TecDisable = 0x18,        // byte 0: 0 turns the TEC on, 1 turns it off
     ResetBoard = 0x1E,
+    SetPumpPwm = 38,          // u32, percent (Intel runs the pump at 80)
+    SetFanPwm = 39,           // u32, percent (Intel: 40 calm, 70 under load)
 };
 
 QByteArray floatPayload(float value);

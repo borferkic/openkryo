@@ -18,6 +18,8 @@
 #include <cstdlib>
 
 #include "backend.h"
+#include "hosttemps.h"
+#include "options.h"
 #include "cryoport.h"
 #include "eventlog.h"
 #include "cryoprotocol.h"
@@ -816,6 +818,119 @@ private slots:
         QVERIFY(!backend.cooling());
     }
 
+    void holdingHasNoTimeLimitAndFollowsTheDewPoint() {
+        FakeBoard board;
+        teachPowered(board);
+        Backend backend;
+        backend.setDevicePath(board.path());
+        backend.setPollInterval(50);
+        backend.setCoolLimit(1);
+        backend.start();
+        QTRY_COMPARE_WITH_TIMEOUT(backend.coolBlocker(), QString(), 3000);
+        backend.startCooling(10, false);
+        QCOMPARE(backend.coolTarget(), 10.0);
+        QCOMPARE(backend.coolRemaining(), 0);
+        // 10 °C with the dew point at 25 °C is an offset of -15.
+        QTRY_COMPARE_WITH_TIMEOUT(board.requestsFor(0x14).size(), 1, 3000);
+        QCOMPARE(board.requestsFor(0x14).value(0).mid(2, 4).toHex(), CryoProtocol::floatPayload(-15.0f).toHex());
+        QTest::qWait(2200); // past the test's limit
+        QVERIFY(backend.cooling());
+        // The dew point moves to 20 °C: the offset follows, so the plates stay at 10 °C.
+        board.answer(CryoProtocol::DewPoint, CryoProtocol::floatPayload(20.0f).toHex());
+        QTRY_COMPARE_WITH_TIMEOUT(board.requestsFor(0x14).size(), 2, 4000);
+        QCOMPARE(board.requestsFor(0x14).value(1).mid(2, 4).toHex(), CryoProtocol::floatPayload(-10.0f).toHex());
+        backend.stopCooling();
+        QVERIFY(!backend.cooling());
+    }
+
+    void dailyModesFollowTheDewPointAndGuardTheInsulatedOne() {
+        FakeBoard board;
+        teachPowered(board); // dew point 25 °C
+        Backend backend;
+        backend.setDevicePath(board.path());
+        backend.setPollInterval(50);
+        backend.start();
+        QTRY_COMPARE_WITH_TIMEOUT(backend.coolBlocker(), QString(), 3000);
+
+        // Quiet: 28 °C, but never within 2 °C of the dew point; at 25 °C that's 28 → offset +3.
+        backend.setCoolMode("quiet");
+        QVERIFY(backend.cooling());
+        QCOMPARE(backend.coolMode(), QStringLiteral("quiet"));
+        QCOMPARE(backend.coolTarget(), 28.0);
+        QTRY_COMPARE_WITH_TIMEOUT(board.requestsFor(0x14).size(), 1, 3000);
+        QCOMPARE(board.requestsFor(0x14).last().mid(2, 4).toHex(), CryoProtocol::floatPayload(3.0f).toHex());
+
+        // Power: dew point + 1 → offset +1, the TEC stays on (one 0x18).
+        backend.setCoolMode("power");
+        QCOMPARE(backend.coolTarget(), 26.0);
+        QTRY_COMPARE_WITH_TIMEOUT(board.requestsFor(0x14).size(), 2, 3000);
+        QCOMPARE(board.requestsFor(0x14).last().mid(2, 4).toHex(), CryoProtocol::floatPayload(1.0f).toHex());
+        QCOMPARE(board.requestsFor(0x18).size(), 1);
+
+        // Insulated is refused until the socket is declared insulated.
+        backend.setCoolMode("insulated");
+        QCOMPARE(backend.coolMode(), QStringLiteral("power"));
+        backend.setSocketInsulated(true);
+        backend.setCoolMode("insulated");
+        QCOMPARE(backend.coolTarget(), 18.0);
+        QTRY_COMPARE_WITH_TIMEOUT(board.requestsFor(0x14).size(), 3, 3000);
+        QCOMPARE(board.requestsFor(0x14).last().mid(2, 4).toHex(), CryoProtocol::floatPayload(-7.0f).toHex());
+        // Unticking the insulation pulls it back above the dew point.
+        backend.setSocketInsulated(false);
+        QCOMPARE(backend.coolMode(), QStringLiteral("power"));
+
+        // A humid day: dew point 27 °C makes Quiet go to 29 °C rather than condense at 28.
+        backend.setCoolMode("quiet");
+        board.answer(CryoProtocol::DewPoint, CryoProtocol::floatPayload(27.0f).toHex());
+        QTRY_COMPARE_WITH_TIMEOUT(backend.coolTarget(), 29.0, 3000);
+
+        backend.setCoolMode("off");
+        QVERIFY(!backend.cooling());
+        QCOMPARE(backend.coolMode(), QStringLiteral("off"));
+        QTRY_COMPARE_WITH_TIMEOUT(board.requestsFor(0x18).last().mid(2, 4).toHex(), QByteArray("01000000"), 3000);
+    }
+
+    void fanDutyIsClampedAndSentAsPercent() {
+        FakeBoard board;
+        teachPowered(board);
+        board.answer(CryoProtocol::SetFanPwm, "00000000");
+        Backend backend;
+        backend.setDevicePath(board.path());
+        backend.setPollInterval(50);
+        backend.start();
+        QTRY_COMPARE_WITH_TIMEOUT(backend.coolBlocker(), QString(), 3000);
+        QCOMPARE(backend.fanPwm(), -1);
+        QCOMPARE(backend.pumpRpm(), 3000 * 30); // raw counts are units of 30 rpm
+
+        backend.setFanPwm(100);
+        QTRY_COMPARE_WITH_TIMEOUT(board.requestsFor(CryoProtocol::SetFanPwm).size(), 1, 3000);
+        QCOMPARE(board.requestsFor(CryoProtocol::SetFanPwm).last().mid(2, 4).toHex(), QByteArray("64000000"));
+
+        backend.setFanPwm(10); // below the floor
+        QCOMPARE(backend.fanPwm(), 30);
+        // Turning the TEC on lifts the fans to Intel's lowest duty.
+        backend.setCoolMode("quiet");
+        QCOMPARE(backend.fanPwm(), 40);
+        QTRY_VERIFY_WITH_TIMEOUT(board.requestsFor(CryoProtocol::SetFanPwm).last().mid(2, 4).toHex() == QByteArray("28000000"), 3000);
+        backend.setFanPwm(30);
+        QCOMPARE(backend.fanPwm(), 40);
+        backend.setCoolMode("off");
+
+        // The pump: 50-100 %, never under 80 % with the TEC on.
+        board.answer(CryoProtocol::SetPumpPwm, "00000000");
+        backend.setPumpPwm(20);
+        QCOMPARE(backend.pumpPwm(), 50);
+        QTRY_COMPARE_WITH_TIMEOUT(board.requestsFor(CryoProtocol::SetPumpPwm).size(), 1, 3000);
+        QCOMPARE(board.requestsFor(CryoProtocol::SetPumpPwm).last().mid(2, 4).toHex(), QByteArray("32000000"));
+        backend.setCoolMode("power");
+        QCOMPARE(backend.pumpPwm(), 80);
+        backend.setPumpPwm(60);
+        QCOMPARE(backend.pumpPwm(), 80);
+        backend.setPumpPwm(100);
+        QTRY_VERIFY_WITH_TIMEOUT(board.requestsFor(CryoProtocol::SetPumpPwm).last().mid(2, 4).toHex() == QByteArray("64000000"), 3000);
+        backend.setCoolMode("off");
+    }
+
     void quittingWhileCoolingTurnsTheTecOff() {
         FakeBoard board;
         teachPowered(board);
@@ -1019,6 +1134,46 @@ private slots:
         QVERIFY2(problems.isEmpty(), qPrintable(problems.join('\n')));
     }
 
+    void hostTempsReadsCpuAndBoard() {
+        QTemporaryDir dir;
+        auto put = [&](const QString &rel, const QByteArray &data) {
+            QDir().mkpath(QFileInfo(dir.filePath(rel)).path());
+            QFile f(dir.filePath(rel));
+            QVERIFY(f.open(QIODevice::WriteOnly));
+            f.write(data);
+        };
+        put("hwmon0/name", "acpitz\n");
+        put("hwmon0/temp1_input", "27800\n");
+        put("hwmon1/name", "coretemp\n");
+        put("hwmon1/temp1_input", "40000\n");
+        HostTemps host(dir.path());
+        QCOMPARE(host.cpuTemp(), 40.0);
+        QCOMPARE(host.boardTemp(), 27.8);
+        QCOMPARE(host.boardSource(), QString("acpi"));
+        // A Super I/O chip wins over ACPI, and its SYSTIN sensor over its others.
+        put("hwmon2/name", "nct6687\n");
+        put("hwmon2/temp1_input", "45000\n");
+        put("hwmon2/temp1_label", "CPU\n");
+        put("hwmon2/temp2_input", "33500\n");
+        put("hwmon2/temp2_label", "SYSTIN\n");
+        host.refresh();
+        QCOMPARE(host.boardTemp(), 33.5);
+        QCOMPARE(host.boardSource(), QString("superio"));
+    }
+
+    void restartSendsResetAndWarmsUpAgain() {
+        FakeBoard board;
+        teach(board);
+        Backend backend;
+        backend.setDevicePath(board.path());
+        backend.setPollInterval(50);
+        backend.start();
+        QTRY_VERIFY_WITH_TIMEOUT(backend.hasReadings(), 3000);
+        backend.resetBoard();
+        QTRY_COMPARE_WITH_TIMEOUT(board.requestsFor(CryoProtocol::ResetBoard).size(), 1, 2000);
+        QCOMPARE(backend.events().first().toMap().value("kind").toString(), QString("reset"));
+    }
+
     void windowLoadsAndAnswersTheKeyboard() {
         // A temp language and theme, so the test never depends on the desktop's.
         QTemporaryDir dir;
@@ -1036,6 +1191,11 @@ private slots:
         engine.rootContext()->setContextProperty("translator", &translator);
         engine.rootContext()->setContextProperty("theme", &theme);
         engine.rootContext()->setContextProperty("backend", &backend);
+        Options options;
+        engine.rootContext()->setContextProperty("options", &options);
+        HostTemps host(dir.path()); // no hwmon here: both readouts show a dash
+        engine.rootContext()->setContextProperty("host", &host);
+        engine.rootContext()->setContextProperty("startHidden", false);
         engine.load(QUrl("qrc:/Main.qml"));
         QVERIFY(!engine.rootObjects().isEmpty());
         auto *window = qobject_cast<QQuickWindow *>(engine.rootObjects().first());
@@ -1068,11 +1228,19 @@ private slots:
         QCOMPARE(valueOf("tecTemp"), QString("—")); // no thermistor on this board
         QCOMPARE(valueOf("fan"), QString("0 rpm"));
         QVERIFY(!item(window->contentItem(), "message")->property("visible").toBool());
-        QVERIFY(item(window->contentItem(), "status")->property("visible").toBool());
         QVERIFY(item(window->contentItem(), "dewMargin")->property("visible").toBool());
         QCOMPARE(item(window->contentItem(), "dewMarginValue")->property("text").toString(), QString("5.8 °C"));
+
+        // The overview carries the cooling modes and the fans.
+        QVERIFY(item(window->contentItem(), "mode_quiet")->property("visible").toBool());
+        QVERIFY(item(window->contentItem(), "fanSlider"));
+        // 2 opens Diagnostics: the status register and the versions are there.
+        QTest::keyClick(window, Qt::Key_2);
+        QTRY_VERIFY(item(window->contentItem(), "status")->property("visible").toBool());
         QTRY_COMPARE_WITH_TIMEOUT(item(window->contentItem(), "versions")->property("text").toString(),
                                   QString("Hardware 2 · Firmware 28-A1-00-00"), 3000);
+        QTest::keyClick(window, Qt::Key_Escape);
+        QTRY_VERIFY(item(window->contentItem(), "dewMargin")->property("visible").toBool());
 
         // L opens the connection log: the connect that just happened is in it, and nothing has dropped.
         QTest::keyClick(window, Qt::Key_L);
@@ -1082,6 +1250,13 @@ private slots:
         QCOMPARE(item(window->contentItem(), "logList")->property("count").toInt(), 1);
         QVERIFY(!item(window->contentItem(), "logEmpty")->property("visible").toBool());
         QVERIFY(item(window->contentItem(), "since")->property("visible").toBool());
+        // The export writes the log as tab-separated text.
+        QTemporaryDir exportDir;
+        const QString exported = exportDir.filePath("log.tsv");
+        QVERIFY(backend.exportLog(QUrl::fromLocalFile(exported)));
+        QFile exportedFile(exported);
+        QVERIFY(exportedFile.open(QIODevice::ReadOnly));
+        QVERIFY(exportedFile.readAll().contains("\tconnected\t"));
         QTest::keyClick(window, Qt::Key_Escape); // back to the status page
 
         // Pulling the board shows up as a disconnect, with how long it had been connected.

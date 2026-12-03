@@ -1,0 +1,23 @@
+{
+  "off": "OFF",
+  "offline": "!",
+  "mode.off": "Cryo: apagado",
+  "mode.quiet": "Cryo: Tranquilo",
+  "mode.power": "Cryo: Power",
+  "mode.insulated": "Cryo: Power aislado",
+  "mode.test": "Cryo: prueba de banco",
+  "tooltip.notRunning": "OpenKryo no está abierto. Haz clic para abrirlo.",
+  "tooltip.offline": "Placa Cryo desconectada",
+  "tooltip.tec": "TEC: %1 °C",
+  "tooltip.dew": "Punto de rocío: %1 °C",
+  "tooltip.cpu": "CPU: %1 °C",
+  "tooltip.belowDew": "Bajo el punto de rocío: puede condensar",
+  "tooltip.click": "Haz clic para abrir OpenKryo",
+  "menu.title": "Modo de refrigeración",
+  "menu.off": "Apagado",
+  "menu.quiet": "Tranquilo",
+  "menu.power": "Power",
+  "menu.insulated": "Power aislado",
+  "menu.insulatedHint": "Power aislado necesita marcar «Socket aislado» en OpenKryo.",
+  "tooltip.rightClick": "Clic derecho para los modos de refrigeración"
+}

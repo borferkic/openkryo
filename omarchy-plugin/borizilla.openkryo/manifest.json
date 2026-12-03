@@ -1,0 +1,19 @@
+{
+  "schemaVersion": 1,
+  "id": "borizilla.openkryo",
+  "name": "OpenKryo",
+  "version": "1.0.5",
+  "author": "borizilla",
+  "license": "MIT",
+  "description": "The Cryo cooler's mode and TEC temperature, from OpenKryo.",
+  "kinds": ["bar-widget"],
+  "entryPoints": { "barWidget": "BarWidget.qml" },
+  "barWidget": {
+    "displayName": "OpenKryo",
+    "description": "Cooling mode and TEC temperature. Click to open OpenKryo.",
+    "category": "System",
+    "aliases": ["cryo", "tec", "cooler", "peltier"],
+    "allowMultiple": false,
+    "defaultSection": "right"
+  }
+}

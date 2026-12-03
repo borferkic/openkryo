@@ -1,8 +1,10 @@
 // openkryo — a monitor for the Intel Cryo Cooling controller.
 
-#include <QGuiApplication>
+#include <QApplication>
 #include <QIcon>
 #include <QKeySequence>
+#include <QLocalServer>
+#include <QLocalSocket>
 #include <QDebug>
 #include <QQmlApplicationEngine>
 #include <QQmlContext>
@@ -12,8 +14,11 @@
 #include <QUrl>
 
 #include "backend.h"
+#include "hosttemps.h"
+#include "options.h"
 #include "theme.h"
 #include "translator.h"
+#include "tray.h"
 
 int main(int argc, char *argv[]) {
     // `openkryo daemon` has no window: it only keeps the board's port open and beating.
@@ -22,9 +27,11 @@ int main(int argc, char *argv[]) {
     if (daemon)
         qputenv("QT_QPA_PLATFORM", "offscreen");
 
-    QGuiApplication app(argc, argv);
+    // QApplication, not QGuiApplication: the tray icon needs it.
+    QApplication app(argc, argv);
     app.setApplicationName("openkryo");
-    app.setApplicationVersion("0.1.0");
+    app.setOrganizationName("openkryo");
+    app.setApplicationVersion("1.0.5");
 
     // Matches the window to openkryo.desktop, so the compositor (Wayland app_id)
     // and the launcher pick up the installed icon. The compiled-in copy covers
@@ -43,6 +50,30 @@ int main(int argc, char *argv[]) {
         return app.exec();
     }
 
+    // One window at a time: two would fight over the board's port. A second start
+    // asks the running one to show itself, then leaves.
+    const bool looking = qEnvironmentVariableIsSet("OMARCHY_LOOK_SCREENSHOT");
+    QLocalServer single;
+    if (!looking) {
+        QLocalSocket probe;
+        probe.connectToServer("openkryo");
+        if (probe.waitForConnected(300)) {
+            // `openkryo --mode quiet` (the bar widget's menu) sets the mode in the running window.
+            const int at = app.arguments().indexOf("--mode");
+            const int section = app.arguments().indexOf("--section");
+            QByteArray message = "show\n";
+            if (at > 0 && at + 1 < app.arguments().size())
+                message = "mode " + app.arguments()[at + 1].toUtf8() + "\n";
+            else if (section > 0 && section + 1 < app.arguments().size())
+                message = "section " + app.arguments()[section + 1].toUtf8() + "\n";
+            probe.write(message);
+            probe.waitForBytesWritten(300);
+            return 0;
+        }
+        QLocalServer::removeServer("openkryo");
+        single.listen("openkryo");
+    }
+
     QQuickStyle::setStyle("Material");
 
     // Installed before anything is translated, and every qsTr() binding is
@@ -52,15 +83,43 @@ int main(int argc, char *argv[]) {
 
     Theme theme;
     Backend backend;
+    Options options;
+    HostTemps host;
+    Tray tray(&backend, &host, &options);
+    // With the tray on, closing the window only hides it, so cooling keeps going.
+    app.setQuitOnLastWindowClosed(!options.closeToTray());
+    QObject::connect(&options, &Options::trayChanged, &app, [&app, &options] { app.setQuitOnLastWindowClosed(!options.closeToTray()); });
+    const bool background = app.arguments().contains("--background") && options.tray();
 
     QQmlApplicationEngine engine;
     QObject::connect(&translator, &Translator::changed, &engine, &QQmlEngine::retranslate);
     engine.rootContext()->setContextProperty("translator", &translator);
     engine.rootContext()->setContextProperty("theme", &theme);
     engine.rootContext()->setContextProperty("backend", &backend);
+    engine.rootContext()->setContextProperty("options", &options);
+    engine.rootContext()->setContextProperty("host", &host);
+    engine.rootContext()->setContextProperty("tray", &tray);
+    engine.rootContext()->setContextProperty("startHidden", background);
     engine.load(QUrl("qrc:/Main.qml"));
     if (engine.rootObjects().isEmpty())
         return 1;
+    QObject::connect(&single, &QLocalServer::newConnection, &app, [&single, &tray, &backend] {
+        while (QLocalSocket *client = single.nextPendingConnection()) {
+            QObject::connect(client, &QLocalSocket::disconnected, client, &QObject::deleteLater);
+            QObject::connect(client, &QLocalSocket::readyRead, client, [client, &backend, &tray] {
+                while (client->canReadLine()) {
+                    const QString line = QString::fromUtf8(client->readLine()).trimmed();
+                    static const QStringList modes = {"off", "quiet", "power", "insulated"};
+                    if (line.startsWith("mode ") && modes.contains(line.mid(5)))
+                        backend.setCoolMode(line.mid(5));
+                    else if (line.startsWith("section "))
+                        emit tray.showRequested(line.mid(8).toInt());
+                    else if (line == "show")
+                        emit tray.showRequested(-1);
+                }
+            });
+        }
+    });
     backend.start();
 
     // `omarchy agent look app` runs the app offscreen with these set, to see

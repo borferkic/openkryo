@@ -2,6 +2,7 @@
 
 #include "cryoprotocol.h"
 
+#include <QFile>
 #include <QFileInfo>
 
 
@@ -9,6 +10,10 @@ namespace {
 
 constexpr int kMissedBeatsBeforeSilent = 3;
 constexpr int kWarmupBeats = 3;
+constexpr int kFanMin = 30;
+constexpr int kFanMinCooling = 40; // Intel's own lowest duty
+constexpr int kPumpMin = 50;
+constexpr int kPumpMinCooling = 80; // Intel runs the pump at this
 constexpr int kOpenAttempts = 30; // 30 x 100 ms: more than enough for udev to finish
 
 // What a set bit means for each flag, so the window can color it without knowing the protocol.
@@ -39,10 +44,14 @@ Backend::Backend(QObject *parent) : QObject(parent), m_port(this), m_log(this), 
     connect(&m_log, &EventLog::changed, this, &Backend::eventsChanged);
     m_coolTick.setInterval(1000);
     connect(&m_coolTick, &QTimer::timeout, this, [this] {
-        if (--m_coolRemaining <= 0)
+        if (m_coolTimed && --m_coolRemaining <= 0)
             return stopCooling(QStringLiteral("time"));
         if (m_hasReadings && m_pumpRpm <= 0)
             return stopCooling(QStringLiteral("pump"));
+        // The firmware's target is relative to the dew point, so an absolute one drifts as the
+        // air changes unless the offset follows it.
+        if (m_hasReadings && qAbs(m_dewPoint - m_sentDewPoint) >= 0.3)
+            sendTarget();
         emit coolingChanged();
     });
     // Within a second of enumerating, a board that hears no heartbeat resets itself (seen
@@ -70,8 +79,10 @@ Backend::~Backend() {
 
 QString Backend::coolBlocker() const {
     using namespace CryoProtocol;
-    if (m_state != QLatin1String("online") || !m_hasReadings)
+    if (m_state != QLatin1String("online"))
         return QStringLiteral("offline");
+    if (!m_hasReadings)
+        return QStringLiteral("starting"); // the first seconds after connecting are heartbeats only
     if (!hasFlag(m_register, PowerSupplyDetected))
         return QStringLiteral("power");
     if (m_pumpRpm <= 0)
@@ -79,22 +90,112 @@ QString Backend::coolBlocker() const {
     return QString();
 }
 
-void Backend::startCooling(double target) {
+// The firmware holds the TEC at the dew point plus this offset, so an absolute target is
+// sent as its distance from the dew point measured now.
+double Backend::coolTarget() const {
+    if (m_coolMode == QLatin1String("quiet"))
+        return qMax(28.0, m_dewPoint + 2.0);
+    if (m_coolMode == QLatin1String("power"))
+        return m_dewPoint + 1.0;
+    if (m_coolMode == QLatin1String("insulated"))
+        return 18.0;
+    return m_coolTarget;
+}
+
+void Backend::sendTarget() {
+    m_sentDewPoint = m_dewPoint;
+    m_port.request(CryoProtocol::SetSetPointOffset, CryoProtocol::floatPayload(float(coolTarget() - m_dewPoint)));
+}
+
+void Backend::beginCooling(const QString &detail) {
     using namespace CryoProtocol;
-    if (m_cooling || !coolBlocker().isEmpty())
-        return;
-    // The firmware holds the TEC at the dew point plus this offset, so an absolute
-    // target is sent as its distance from the dew point measured now.
-    m_port.request(SetSetPointOffset, floatPayload(float(target - m_dewPoint)));
+    if (m_fanPwm >= 0 && m_fanPwm < kFanMinCooling) {
+        m_fanPwm = kFanMinCooling;
+        sendPwm(SetFanPwm, m_fanPwm);
+    }
+    if (m_pumpPwm >= 0 && m_pumpPwm < kPumpMinCooling) {
+        m_pumpPwm = kPumpMinCooling;
+        sendPwm(SetPumpPwm, m_pumpPwm);
+    }
+    sendTarget();
     m_port.request(SetP, floatPayload(100.0f));
     m_port.request(SetI, floatPayload(1.0f));
     m_port.request(SetD, floatPayload(1.0f));
     m_port.request(TecDisable, QByteArray("\x00\x00\x00\x00", 4));
     m_cooling = true;
-    m_coolRemaining = m_coolLimit;
+    m_coolRemaining = m_coolTimed ? m_coolLimit : 0;
     m_coolStopReason.clear();
     m_coolTick.start();
-    m_log.record(QStringLiteral("cooling"), QStringLiteral("target %1 °C, dew point %2 °C").arg(target, 0, 'f', 1).arg(m_dewPoint, 0, 'f', 1));
+    m_log.record(QStringLiteral("cooling"), detail + QStringLiteral(", target %1 °C, dew point %2 °C").arg(coolTarget(), 0, 'f', 1).arg(m_dewPoint, 0, 'f', 1));
+    emit coolingChanged();
+}
+
+void Backend::startCooling(double target, bool timed) {
+    if (m_cooling || !coolBlocker().isEmpty())
+        return;
+    m_coolMode = QStringLiteral("test");
+    m_coolTarget = target;
+    m_coolTimed = timed;
+    beginCooling(timed ? QStringLiteral("test (timed)") : QStringLiteral("test"));
+}
+
+void Backend::setCoolMode(const QString &mode) {
+    if (mode == QLatin1String("off"))
+        return stopCooling();
+    if (mode != QLatin1String("quiet") && mode != QLatin1String("power") && mode != QLatin1String("insulated"))
+        return;
+    if (mode == QLatin1String("insulated") && !m_socketInsulated)
+        return;
+    if (m_cooling) {
+        // Switching between modes keeps the TEC on and only moves the target.
+        m_coolMode = mode;
+        m_coolTimed = false;
+        m_coolRemaining = 0;
+        sendTarget();
+        m_log.record(QStringLiteral("cooling"), mode + QStringLiteral(", target %1 °C").arg(coolTarget(), 0, 'f', 1));
+        emit coolingChanged();
+        return;
+    }
+    if (!coolBlocker().isEmpty())
+        return;
+    m_coolMode = mode;
+    m_coolTimed = false;
+    beginCooling(mode);
+}
+
+void Backend::setFanPwm(int percent) {
+    const int duty = qBound(m_cooling ? kFanMinCooling : kFanMin, percent, 100);
+    if (duty == m_fanPwm)
+        return;
+    m_fanPwm = duty;
+    sendPwm(CryoProtocol::SetFanPwm, m_fanPwm);
+    emit coolingChanged();
+}
+
+void Backend::setPumpPwm(int percent) {
+    const int duty = qBound(m_cooling ? kPumpMinCooling : kPumpMin, percent, 100);
+    if (duty == m_pumpPwm)
+        return;
+    m_pumpPwm = duty;
+    sendPwm(CryoProtocol::SetPumpPwm, m_pumpPwm);
+    emit coolingChanged();
+}
+
+void Backend::sendPwm(quint8 op, int percent) {
+    if (percent < 0 || !m_port.isOpen())
+        return;
+    QByteArray payload(4, 0);
+    payload[0] = char(percent); // u32 LE; 0-100 fits the low byte
+    m_port.request(op, payload);
+}
+
+void Backend::setSocketInsulated(bool insulated) {
+    if (insulated == m_socketInsulated)
+        return;
+    m_socketInsulated = insulated;
+    // Taking the insulation back means the plates must not stay below the dew point.
+    if (!insulated && m_cooling && m_coolMode == QLatin1String("insulated"))
+        setCoolMode(QStringLiteral("power"));
     emit coolingChanged();
 }
 
@@ -199,6 +300,11 @@ void Backend::onReplied(quint8 op, bool ok, const QByteArray &data, const QStrin
         break;
     case BoardTemp:
         m_boardTemp = asFloat(data);
+        if (!m_hasReadings) {
+            // A board that came back runs its own fan and pump curves again.
+            sendPwm(SetFanPwm, m_fanPwm);
+            sendPwm(SetPumpPwm, m_pumpPwm);
+        }
         m_hasReadings = true;
         break;
     case TecTemp:
@@ -211,10 +317,10 @@ void Backend::onReplied(quint8 op, bool ok, const QByteArray &data, const QStrin
         m_dewPoint = asFloat(data);
         break;
     case FanRpm:
-        m_fanRpm = int(asUint(data));
+        m_fanRpm = int(asUint(data)) * 30; // the board counts in units of 30 rpm, as Intel's service reads it
         break;
     case PumpRpm:
-        m_pumpRpm = int(asUint(data));
+        m_pumpRpm = int(asUint(data)) * 30;
         break;
     case TecVoltage:
         m_tecVoltage = asUint(data) / 21.1;
@@ -297,4 +403,30 @@ QVariantList Backend::flags() const {
                                 {"kind", QString::fromLatin1(kindOf(flag))}});
     }
     return list;
+}
+
+bool Backend::exportLog(const QUrl &to) const {
+    QFile file(to.isLocalFile() ? to.toLocalFile() : to.toString());
+    if (!file.open(QIODevice::WriteOnly | QIODevice::Truncate | QIODevice::Text))
+        return false;
+    QByteArray out = "time\tevent\tdetail\tseconds\n";
+    const QVariantList list = m_log.entries();
+    for (auto it = list.crbegin(); it != list.crend(); ++it) {
+        const QVariantMap e = it->toMap();
+        out += e.value("time").toDateTime().toString(Qt::ISODate).toUtf8() + '\t' + e.value("kind").toString().toUtf8() + '\t'
+             + e.value("detail").toString().toUtf8() + '\t'
+             + (e.value("seconds").toDouble() >= 0 ? QByteArray::number(e.value("seconds").toDouble(), 'f', 1) : QByteArray()) + '\n';
+    }
+    return file.write(out) == out.size();
+}
+
+void Backend::resetBoard() {
+    if (m_state != QStringLiteral("online"))
+        return;
+    if (m_cooling)
+        stopCooling();
+    m_port.request(CryoProtocol::ResetBoard);
+    m_log.record(QStringLiteral("reset"), QStringLiteral("from OpenKryo"));
+    // A board that is booting resets again if it gets a burst of readings: warm up again.
+    m_goodBeats = 0;
 }

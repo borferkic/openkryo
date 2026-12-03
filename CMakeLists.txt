@@ -1,5 +1,5 @@
 cmake_minimum_required(VERSION 3.21)
-project(openkryo LANGUAGES CXX)
+project(openkryo VERSION 1.0.5 LANGUAGES CXX)
 
 set(CMAKE_CXX_STANDARD 17)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
@@ -9,7 +9,7 @@ if(NOT CMAKE_BUILD_TYPE)
   set(CMAKE_BUILD_TYPE Release)
 endif()
 
-find_package(Qt6 REQUIRED COMPONENTS Core Gui Network Qml Quick QuickControls2 DBus Test)
+find_package(Qt6 REQUIRED COMPONENTS Core Gui Network Qml Quick QuickControls2 DBus Widgets Svg Test)
 
 # Everything but main.cpp, shared by the app and the tests, so each source
 # compiles once and a new file in src/ needs no line here.
@@ -18,7 +18,7 @@ list(REMOVE_ITEM openkryo_sources ${CMAKE_SOURCE_DIR}/src/main.cpp)
 add_library(openkryo_core STATIC ${openkryo_sources})
 target_include_directories(openkryo_core PUBLIC src)
 target_link_libraries(openkryo_core PUBLIC
-  Qt6::Core Qt6::Gui Qt6::Network Qt6::Qml Qt6::Quick Qt6::QuickControls2 Qt6::DBus)
+  Qt6::Core Qt6::Gui Qt6::Network Qt6::Qml Qt6::Quick Qt6::QuickControls2 Qt6::DBus Qt6::Widgets Qt6::Svg)
 target_compile_options(openkryo_core PUBLIC -Wall -Wextra)
 
 add_executable(openkryo src/main.cpp src/resources.qrc)

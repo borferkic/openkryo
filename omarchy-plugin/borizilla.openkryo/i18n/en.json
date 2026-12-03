@@ -1,0 +1,23 @@
+{
+  "off": "OFF",
+  "offline": "!",
+  "mode.off": "Cryo: off",
+  "mode.quiet": "Cryo: Quiet",
+  "mode.power": "Cryo: Power",
+  "mode.insulated": "Cryo: Insulated power",
+  "mode.test": "Cryo: bench test",
+  "tooltip.notRunning": "OpenKryo isn't running. Click to open it.",
+  "tooltip.offline": "Cryo board disconnected",
+  "tooltip.tec": "TEC: %1 °C",
+  "tooltip.dew": "Dew point: %1 °C",
+  "tooltip.cpu": "CPU: %1 °C",
+  "tooltip.belowDew": "Below the dew point: it can condense",
+  "tooltip.click": "Click to open OpenKryo",
+  "menu.title": "Cooling mode",
+  "menu.off": "Off",
+  "menu.quiet": "Quiet",
+  "menu.power": "Power",
+  "menu.insulated": "Insulated power",
+  "menu.insulatedHint": "Insulated power needs \"Socket insulated\" ticked in OpenKryo.",
+  "tooltip.rightClick": "Right-click for the cooling modes"
+}
