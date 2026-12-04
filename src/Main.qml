@@ -26,6 +26,8 @@ ApplicationWindow {
     readonly property color goodColor: theme.colors.green || "#5dff2e"
     readonly property color badColor: theme.colors.red || "#e5675b"
     readonly property color warnColor: theme.colors.orange || "#e8935a"
+    // Cold: the TEC cooling is news, not trouble.
+    readonly property color coldColor: theme.colors.cyan || "#7dcfff"
     readonly property color dimColor: theme.colors.dark_foreground || "#8a7fb0"
     // Highlighted buttons: white text needs a dark fill, and a bright accent isn't one.
     readonly property color buttonColor: "#4b2a9e"
@@ -154,6 +156,10 @@ ApplicationWindow {
         case "recovered": return goodColor
         case "silent": return warnColor
         case "note": return theme.accent
+        case "cooling": return coldColor
+        // Usually the user's own doing, not trouble.
+        case "stopped":
+        case "reset": return dimColor
         default: return badColor
         }
     }
