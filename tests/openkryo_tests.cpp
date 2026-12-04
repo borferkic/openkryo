@@ -1372,7 +1372,7 @@ private slots:
         QTest::keyClick(window, Qt::Key_2);
         QTRY_VERIFY(item(window->contentItem(), "status")->property("visible").toBool());
         QTRY_COMPARE_WITH_TIMEOUT(item(window->contentItem(), "versions")->property("text").toString(),
-                                  QString("Hardware 2 · Firmware 28-A1-00-00"), 3000);
+                                  QString("ML360 Sub-Zero Board · rev. 2 · Firmware 28-A1-00-00"), 3000);
         QTest::keyClick(window, Qt::Key_Escape);
         QTRY_VERIFY(item(window->contentItem(), "dewMargin")->property("visible").toBool());
 
