@@ -191,5 +191,11 @@
   "Closing or minimizing the window hides it in the tray instead of quitting. Both turn the tray icon on.": "Closing or minimizing the window hides it in the tray instead of quitting. Both turn the tray icon on.",
   "An icon in the bar with the cooling state and a quick menu. Quit from its menu or with Ctrl+Q.": "An icon in the bar with the cooling state and a quick menu. Quit from its menu or with Ctrl+Q.",
   "In use by the OpenKryo service": "In use by the OpenKryo service",
-  "The background service already holds the board's port, so this window stays off it: two programs talking to the board at once make it reset in a loop.": "The background service already holds the board's port, so this window stays off it: two programs talking to the board at once make it reset in a loop."
+  "The background service already holds the board's port, so this window stays off it: two programs talking to the board at once make it reset in a loop.": "The background service already holds the board's port, so this window stays off it: two programs talking to the board at once make it reset in a loop.",
+  "Custom: holding the plates at %1 °C": "Custom: holding the plates at %1 °C",
+  "Custom": "Custom",
+  "The temperature you choose below, held until you stop it.": "The temperature you choose below, held until you stop it.",
+  "Custom temperature": "Custom temperature",
+  "%1 °C is below the dew point (%2 °C): the block and the socket will condense unless they are insulated.": "%1 °C is below the dew point (%2 °C): the block and the socket will condense unless they are insulated.",
+  "Custom · %1": "Custom · %1"
 }

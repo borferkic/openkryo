@@ -19,5 +19,7 @@
   "menu.power": "Power",
   "menu.insulated": "Insulated power",
   "menu.insulatedHint": "Insulated power needs \"Socket insulated\" ticked in OpenKryo.",
-  "tooltip.rightClick": "Right-click for the cooling modes"
+  "tooltip.rightClick": "Right-click for the cooling modes",
+  "mode.custom": "Cryo: Custom",
+  "menu.custom": "Custom"
 }

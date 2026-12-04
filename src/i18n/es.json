@@ -191,5 +191,11 @@
   "Closing or minimizing the window hides it in the tray instead of quitting. Both turn the tray icon on.": "Al cerrar o minimizar la ventana, se esconde en la bandeja en vez de salir. Las dos activan el icono de la bandeja.",
   "An icon in the bar with the cooling state and a quick menu. Quit from its menu or with Ctrl+Q.": "Un icono en la barra con el estado de la refrigeración y un menú rápido. Para salir, usa su menú o Ctrl+Q.",
   "In use by the OpenKryo service": "En uso por el servicio de OpenKryo",
-  "The background service already holds the board's port, so this window stays off it: two programs talking to the board at once make it reset in a loop.": "El servicio en segundo plano ya tiene el puerto de la placa, así que esta ventana no lo toca: dos programas hablando con la placa a la vez la hacen reiniciarse en bucle."
+  "The background service already holds the board's port, so this window stays off it: two programs talking to the board at once make it reset in a loop.": "El servicio en segundo plano ya tiene el puerto de la placa, así que esta ventana no lo toca: dos programas hablando con la placa a la vez la hacen reiniciarse en bucle.",
+  "Custom: holding the plates at %1 °C": "Personalizado: manteniendo las placas a %1 °C",
+  "Custom": "Personalizado",
+  "The temperature you choose below, held until you stop it.": "La temperatura que elijas abajo, mantenida hasta que lo detengas.",
+  "Custom temperature": "Temperatura personalizada",
+  "%1 °C is below the dew point (%2 °C): the block and the socket will condense unless they are insulated.": "%1 °C está por debajo del punto de rocío (%2 °C): el bloque y el socket condensarán si no están aislados.",
+  "Custom · %1": "Personalizado · %1"
 }

@@ -19,5 +19,7 @@
   "menu.power": "Power",
   "menu.insulated": "Power aislado",
   "menu.insulatedHint": "Power aislado necesita marcar «Socket aislado» en OpenKryo.",
-  "tooltip.rightClick": "Clic derecho para los modos de refrigeración"
+  "tooltip.rightClick": "Clic derecho para los modos de refrigeración",
+  "mode.custom": "Cryo: Personalizado",
+  "menu.custom": "Personalizado"
 }

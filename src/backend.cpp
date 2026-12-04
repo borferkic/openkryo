@@ -4,6 +4,7 @@
 
 #include <QFile>
 #include <QFileInfo>
+#include <QSettings>
 #include <QJsonArray>
 #include <QJsonDocument>
 #include <QLocalServer>
@@ -50,6 +51,7 @@ const char *kindOf(CryoProtocol::Flag flag) {
 
 Backend::Backend(QObject *parent) : QObject(parent), m_port(this), m_log(this), m_watcher(this) {
     connect(&m_log, &EventLog::changed, this, &Backend::eventsChanged);
+    m_customTarget = qBound(kCustomMin, QSettings().value(QStringLiteral("customTarget"), m_customTarget).toDouble(), kCustomMax);
     m_coolTick.setInterval(1000);
     connect(&m_coolTick, &QTimer::timeout, this, [this] {
         if (m_coolTimed && --m_coolRemaining <= 0)
@@ -107,6 +109,8 @@ double Backend::coolTarget() const {
         return m_dewPoint + 1.0;
     if (m_coolMode == QLatin1String("insulated"))
         return 18.0;
+    if (m_coolMode == QLatin1String("custom"))
+        return m_customTarget;
     return m_coolTarget;
 }
 
@@ -154,7 +158,8 @@ void Backend::setCoolMode(const QString &mode) {
         return;
     if (mode == QLatin1String("off"))
         return stopCooling();
-    if (mode != QLatin1String("quiet") && mode != QLatin1String("power") && mode != QLatin1String("insulated"))
+    if (mode != QLatin1String("quiet") && mode != QLatin1String("power") && mode != QLatin1String("insulated")
+        && mode != QLatin1String("custom"))
         return;
     if (mode == QLatin1String("insulated") && !m_socketInsulated)
         return;
@@ -203,6 +208,21 @@ void Backend::sendPwm(quint8 op, int percent) {
     QByteArray payload(4, 0);
     payload[0] = char(percent); // u32 LE; 0-100 fits the low byte
     m_port.request(op, payload);
+}
+
+void Backend::setCustomTarget(double celsius) {
+    if (forward(QStringLiteral("setCustomTarget"), {celsius}))
+        return;
+    const double target = qBound(kCustomMin, qRound(celsius * 2) / 2.0, kCustomMax);
+    if (target == m_customTarget)
+        return;
+    m_customTarget = target;
+    QSettings().setValue(QStringLiteral("customTarget"), target);
+    if (m_cooling && m_coolMode == QLatin1String("custom")) {
+        sendTarget();
+        m_log.record(QStringLiteral("cooling"), QStringLiteral("custom, target %1 °C").arg(target, 0, 'f', 1));
+    }
+    emit coolingChanged();
 }
 
 void Backend::setSocketInsulated(bool insulated) {
@@ -481,7 +501,7 @@ QJsonObject Backend::snapshot() const {
         {"fanRpm", m_fanRpm}, {"pumpRpm", m_pumpRpm}, {"hwVersion", m_hwVersion}, {"fwVersion", m_fwVersion},
         {"tecVoltage", m_tecVoltage}, {"tecCurrent", m_tecCurrent},
         {"cooling", m_cooling}, {"coolRemaining", m_coolRemaining}, {"coolTimed", m_coolTimed},
-        {"coolTarget", m_coolTarget}, {"coolMode", m_coolMode}, {"socketInsulated", m_socketInsulated},
+        {"coolTarget", m_coolTarget}, {"coolMode", m_coolMode}, {"socketInsulated", m_socketInsulated}, {"customTarget", m_customTarget},
         {"fanPwm", m_fanPwm}, {"pumpPwm", m_pumpPwm}, {"coolStopReason", m_coolStopReason}};
 }
 
@@ -508,6 +528,7 @@ void Backend::applySnapshot(const QJsonObject &s) {
     m_coolTarget = s["coolTarget"].toDouble();
     m_coolMode = s["coolMode"].toString();
     m_socketInsulated = s["socketInsulated"].toBool();
+    m_customTarget = s["customTarget"].toDouble(m_customTarget);
     m_fanPwm = s["fanPwm"].toInt();
     m_pumpPwm = s["pumpPwm"].toInt();
     m_coolStopReason = s["coolStopReason"].toString();
@@ -568,6 +589,8 @@ void Backend::handleCall(const QJsonObject &call) {
         setFanPwm(args.at(0).toInt());
     else if (method == QLatin1String("setPumpPwm"))
         setPumpPwm(args.at(0).toInt());
+    else if (method == QLatin1String("setCustomTarget"))
+        setCustomTarget(args.at(0).toDouble());
     else if (method == QLatin1String("setSocketInsulated"))
         setSocketInsulated(args.at(0).toBool());
     else if (method == QLatin1String("resetBoard"))

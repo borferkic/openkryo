@@ -124,7 +124,8 @@ Ui.BarWidget {
     { id: "off", icon: iconOff, enabled: online },
     { id: "quiet", icon: iconQuiet, enabled: canCool },
     { id: "power", icon: iconPower, enabled: canCool },
-    { id: "insulated", icon: iconOff, enabled: canCool && insulatedOk }
+    { id: "insulated", icon: iconOff, enabled: canCool && insulatedOk },
+    { id: "custom", icon: iconPower, enabled: canCool }
   ]
 
   Ui.PopupCard {
@@ -175,6 +176,8 @@ Ui.BarWidget {
             Text {
               textFormat: Text.PlainText
               text: strings.t("menu." + item.modelData.id)
+                    + (item.modelData.id === "custom" && typeof root.status?.customTarget === "number"
+                       ? " · " + root.fmt(root.status.customTarget, 1) + "°" : "")
               color: item.current ? Commons.Color.accent : Commons.Color.popups.text
               font.family: Style.font.family
               font.pixelSize: Style.font.body

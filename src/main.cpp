@@ -34,7 +34,7 @@ int main(int argc, char *argv[]) {
     QApplication app(argc, argv);
     app.setApplicationName("openkryo");
     app.setOrganizationName("openkryo");
-    app.setApplicationVersion("1.0.6");
+    app.setApplicationVersion("1.0.7");
 
     // Matches the window to openkryo.desktop, so the compositor (Wayland app_id)
     // and the launcher pick up the installed icon. The compiled-in copy covers
@@ -136,7 +136,7 @@ int main(int argc, char *argv[]) {
             QObject::connect(client, &QLocalSocket::readyRead, client, [client, &backend, &tray] {
                 while (client->canReadLine()) {
                     const QString line = QString::fromUtf8(client->readLine()).trimmed();
-                    static const QStringList modes = {"off", "quiet", "power", "insulated"};
+                    static const QStringList modes = {"off", "quiet", "power", "insulated", "custom"};
                     if (line.startsWith("mode ") && modes.contains(line.mid(5)))
                         backend.setCoolMode(line.mid(5));
                     else if (line.startsWith("section "))

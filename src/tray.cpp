@@ -85,7 +85,8 @@ void Tray::writeStatusFile(const Backend *backend, const HostTemps *host, QByteA
         {"updated", QDateTime::currentSecsSinceEpoch()},
         // What the bar widget's mode menu may offer.
         {"canCool", online && (m_backend->cooling() || m_backend->coolBlocker().isEmpty())},
-        {"socketInsulated", m_backend->socketInsulated()}};
+        {"socketInsulated", m_backend->socketInsulated()},
+        {"customTarget", m_backend->customTarget()}};
     if (online && m_backend->hasReadings()) {
         status["tec"] = m_backend->tecTemp();
         status["dewPoint"] = m_backend->dewPoint();
@@ -166,6 +167,8 @@ void Tray::refresh() {
         modeName = tr("Power");
     else if (mode == "insulated")
         modeName = tr("Insulated power");
+    else if (mode == "custom")
+        modeName = tr("Custom");
     else if (mode == "test")
         modeName = tr("Bench tests");
     const QString header = QStringLiteral("OpenKryo");
@@ -189,7 +192,8 @@ void Tray::refresh() {
         tr("Off"),
         tr("Quiet · %1").arg(degrees(qMax(28.0, dew + 2))),
         tr("Power · %1").arg(degrees(dew + 1)),
-        m_backend->socketInsulated() ? tr("Insulated power · 18°") : tr("Insulated power · 18° (socket not insulated)")};
+        m_backend->socketInsulated() ? tr("Insulated power · 18°") : tr("Insulated power · 18° (socket not insulated)"),
+        tr("Custom · %1").arg(degrees(m_backend->customTarget()))};
     for (int i = 0; i < m_modeActions.size(); ++i) {
         QAction *action = m_modeActions[i];
         const QString id = action->data().toString();
@@ -212,7 +216,7 @@ void Tray::buildMenu() {
     m_menu->addSeparator();
     m_modeMenu = m_menu->addMenu(QString());
     auto *modes = new QActionGroup(m_modeMenu);
-    for (const QString &id : {QStringLiteral("off"), QStringLiteral("quiet"), QStringLiteral("power"), QStringLiteral("insulated")}) {
+    for (const QString &id : {QStringLiteral("off"), QStringLiteral("quiet"), QStringLiteral("power"), QStringLiteral("insulated"), QStringLiteral("custom")}) {
         QAction *action = m_modeMenu->addAction(id);
         action->setData(id);
         action->setCheckable(true);

@@ -69,6 +69,9 @@ class Backend : public QObject {
     Q_PROPERTY(int fanPwm READ fanPwm NOTIFY coolingChanged)
     // The same for the pump.
     Q_PROPERTY(int pumpPwm READ pumpPwm NOTIFY coolingChanged)
+    // The custom mode's target in °C, kept between runs. Not limited by the dew point: the
+    // window warns when it is below it.
+    Q_PROPERTY(double customTarget READ customTarget WRITE setCustomTarget NOTIFY coolingChanged)
     Q_PROPERTY(bool socketInsulated READ socketInsulated WRITE setSocketInsulated NOTIFY coolingChanged)
     Q_PROPERTY(QString coolBlocker READ coolBlocker NOTIFY readingsChanged)
     Q_PROPERTY(QString coolStopReason READ coolStopReason NOTIFY coolingChanged)
@@ -107,7 +110,8 @@ public:
     Q_INVOKABLE void startCooling(double target = 0.0, bool timed = true);
     Q_INVOKABLE void stopCooling(const QString &reason = QStringLiteral("user"));
     // Daily modes. quiet: 28 °C but never closer than 2 °C to the dew point; power: 1 °C above
-    // the dew point; insulated: 18 °C regardless (needs socketInsulated); off: TEC off.
+    // the dew point; insulated: 18 °C regardless (needs socketInsulated); custom: customTarget;
+    // off: TEC off.
     Q_INVOKABLE void setCoolMode(const QString &mode);
     // Clamped to 30-100 %, and to at least 40 % while the TEC is on: the radiator carries
     // the Peltier's heat away.
@@ -148,6 +152,10 @@ public:
     int fanPwm() const { return m_fanPwm; }
     int pumpPwm() const { return m_pumpPwm; }
     void setSocketInsulated(bool insulated);
+    double customTarget() const { return m_customTarget; }
+    // Clamped to kCustomMin-kCustomMax; moves the target at once while the custom mode runs.
+    void setCustomTarget(double celsius);
+    static constexpr double kCustomMin = 0.0, kCustomMax = 40.0;
     QString coolBlocker() const;
     QString coolStopReason() const { return m_coolStopReason; }
 
@@ -211,6 +219,7 @@ private:
     double m_coolTarget = 0;
     QString m_coolMode = QStringLiteral("test");
     bool m_socketInsulated = false;
+    double m_customTarget = 20.0;
     int m_fanPwm = -1;
     int m_pumpPwm = -1;
     void sendPwm(quint8 op, int percent);

@@ -190,6 +190,8 @@ ApplicationWindow {
                 line = qsTr("Power: holding the plates at %1 °C, just above the dew point").arg(at)
             else if (backend.coolMode === "insulated")
                 line = qsTr("Insulated power: holding the plates at %1 °C").arg(at)
+            else if (backend.coolMode === "custom")
+                line = qsTr("Custom: holding the plates at %1 °C").arg(at)
             else
                 line = qsTr("Holding the plates at %1 °C until you stop it").arg(number(backend.coolTarget, 0))
             return backend.coolTarget < backend.dewPoint ? line + " · " + qsTr("below the dew point: they will condense") : line
@@ -773,8 +775,8 @@ ApplicationWindow {
                                 hint: qsTr("Quiet and Power follow the dew point on their own, so nothing condenses. Changing mode keeps the TEC on and only moves its target.")
                                 GridLayout {
                                     Layout.fillWidth: true
-                                    // Four modes in a row when each gets room for its name, else two by two.
-                                    columns: width >= 4 * 170 + 3 * columnSpacing ? 4 : 2
+                                    // Five modes in a row when each gets room for its name, else three or two a row.
+                                    columns: width >= 5 * 170 + 4 * columnSpacing ? 5 : width >= 3 * 170 + 2 * columnSpacing ? 3 : 2
                                     columnSpacing: 10
                                     rowSpacing: 10
                                     ModeCard {
@@ -807,6 +809,46 @@ ApplicationWindow {
                                         detail: backend.socketInsulated ? qsTr("Below the dew point. Only with the socket insulated.")
                                                                          : qsTr("Tick \"Socket insulated\" below to enable it.")
                                     }
+                                    ModeCard {
+                                        mode: "custom"
+                                        icon: "cooling"
+                                        title: qsTr("Custom")
+                                        target: qsTr("%1 °C").arg(win.number(backend.customTarget, 1))
+                                        detail: qsTr("The temperature you choose below, held until you stop it.")
+                                    }
+                                }
+                                RowLayout {
+                                    Layout.fillWidth: true
+                                    spacing: 12
+                                    Label { text: qsTr("Custom temperature"); font.bold: true }
+                                    Slider {
+                                        id: customSlider
+                                        objectName: "customSlider"
+                                        Layout.fillWidth: true
+                                        from: 0
+                                        to: 40
+                                        stepSize: 0.5
+                                        snapMode: Slider.SnapAlways
+                                        value: backend.customTarget
+                                        // Sent when let go, so dragging doesn't flood the board with targets.
+                                        onPressedChanged: if (!pressed) backend.customTarget = value
+                                        onMoved: if (!pressed) backend.customTarget = value // the keyboard
+                                    }
+                                    Label {
+                                        objectName: "customValue"
+                                        Layout.preferredWidth: 70
+                                        text: qsTr("%1 °C").arg(win.number(customSlider.value, 1))
+                                        font.pixelSize: 18
+                                    }
+                                }
+                                Label {
+                                    objectName: "customWarning"
+                                    Layout.fillWidth: true
+                                    visible: backend.hasReadings && customSlider.value < backend.dewPoint
+                                    text: qsTr("%1 °C is below the dew point (%2 °C): the block and the socket will condense unless they are insulated.")
+                                          .arg(win.number(customSlider.value, 1)).arg(win.number(backend.dewPoint, 1))
+                                    wrapMode: Text.Wrap
+                                    color: win.badColor
                                 }
                                 RowLayout {
                                     Layout.fillWidth: true

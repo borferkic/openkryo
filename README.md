@@ -17,7 +17,7 @@
 
 **A Linux app for the Cooler Master ML360 Sub-Zero / Intel Cryo Cooling controller: it watches the board and the PC's temperatures, runs the TEC in cooling modes that follow the dew point, and controls the fans and the pump, without Windows or the Intel Cryo app.**
 
-Latest release: `1.0.6`.
+Latest release: `1.0.7`.
 
 <div align="center">
   <img alt="Overview with live readings from the Cryo board" src="docs/images/overview.png" width="520" />
@@ -180,7 +180,7 @@ If you like OpenKryo and find it useful, you can support its development through
 
 **Una app de Linux para el controlador Cooler Master ML360 Sub-Zero / Intel Cryo Cooling: vigila la placa y las temperaturas del PC, hace funcionar el TEC en modos de refrigeración que siguen el punto de rocío y controla los ventiladores y la bomba, sin Windows ni la app Intel Cryo.**
 
-Última versión: `1.0.6`.
+Última versión: `1.0.7`.
 
 ### Funcionalidades
 

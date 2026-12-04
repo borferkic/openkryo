@@ -263,6 +263,10 @@ private slots:
         static QTemporaryDir state;
         QVERIFY(state.isValid());
         qputenv("XDG_STATE_HOME", state.path().toUtf8());
+        // Settings too (the custom target is remembered), so a run never touches the real ones.
+        static QTemporaryDir config;
+        QVERIFY(config.isValid());
+        qputenv("XDG_CONFIG_HOME", config.path().toUtf8());
     }
 
     // A reply as the board sends it: signature, op + 127, four data bytes, CRC.
@@ -838,6 +842,38 @@ private slots:
         QTest::qWait(1500);
         QCOMPARE(window.state(), QStringLiteral("searching"));
         QVERIFY(!Backend::sendToDaemon("setCoolMode", {"off"}, name));
+    }
+
+    void customModeHoldsTheChosenTemperatureAndRemembersIt() {
+        FakeBoard board;
+        teachPowered(board);
+        {
+            Backend backend;
+            backend.setDevicePath(board.path());
+            backend.setPollInterval(50);
+            backend.start();
+            QTRY_COMPARE_WITH_TIMEOUT(backend.coolBlocker(), QString(), 3000);
+
+            backend.setCustomTarget(99); // clamped
+            QCOMPARE(backend.customTarget(), Backend::kCustomMax);
+            backend.setCustomTarget(15.3); // half degrees
+            QCOMPARE(backend.customTarget(), 15.5);
+            backend.setCoolMode("custom");
+            QVERIFY(backend.cooling());
+            QCOMPARE(backend.coolMode(), QStringLiteral("custom"));
+            QCOMPARE(backend.coolTarget(), 15.5); // below the dew point is allowed
+            QTRY_COMPARE_WITH_TIMEOUT(board.requestsFor(0x14).size(), 1, 3000);
+            // 15.5 °C with the dew point at 25 °C is an offset of -9.5.
+            QCOMPARE(board.requestsFor(0x14).value(0).mid(2, 4).toHex(), QByteArray("000018c1"));
+
+            // Moving the target while it runs sends the new one at once.
+            backend.setCustomTarget(22);
+            QTRY_COMPARE_WITH_TIMEOUT(board.requestsFor(0x14).size(), 2, 3000);
+            QCOMPARE(board.requestsFor(0x14).value(1).mid(2, 4).toHex(), QByteArray("000040c0"));
+            backend.stopCooling();
+        }
+        Backend again;
+        QCOMPARE(again.customTarget(), 22.0);
     }
 
     void coolingStopsByItself() {
