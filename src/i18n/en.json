@@ -111,7 +111,6 @@
   "Below the dew point. Only with the socket insulated.": "Below the dew point. Only with the socket insulated.",
   "Tick \"Socket insulated\" below to enable it.": "Tick \"Socket insulated\" below to enable it.",
   "Socket insulated": "Socket insulated",
-  "Asked again every time OpenKryo opens, so a day without the insulation can't condense by mistake.": "Asked again every time OpenKryo opens, so a day without the insulation can't condense by mistake.",
   "Status": "Status",
   "TEC": "TEC",
   "%1 V": "%1 V",
@@ -145,7 +144,6 @@
   "Check for updates": "Check for updates",
   "Checking…": "Checking…",
   "You have the latest version (%1).": "You have the latest version (%1).",
-  "Version %1 is available. Update from the repository and reinstall.": "Version %1 is available. Update from the repository and reinstall.",
   "Couldn't reach GitHub. Check the connection and the gh login.": "Couldn't reach GitHub. Check the connection and the gh login.",
   "Installed: version %1": "Installed: version %1",
   "Restart the Cryo board?": "Restart the Cryo board?",
@@ -197,5 +195,10 @@
   "Custom temperature": "Custom temperature",
   "%1 °C is below the dew point (%2 °C): the block and the socket will condense unless they are insulated.": "%1 °C is below the dew point (%2 °C): the block and the socket will condense unless they are insulated.",
   "Custom · %1": "Custom · %1",
-  "23 °C with the socket insulated, below the dew point on humid days.": "23 °C with the socket insulated, below the dew point on humid days."
+  "23 °C with the socket insulated, below the dew point on humid days.": "23 °C with the socket insulated, below the dew point on humid days.",
+  "Remembered between runs. Untick it whenever the insulation comes off.": "Remembered between runs. Untick it whenever the insulation comes off.",
+  "Install %1": "Install %1",
+  "Version %1 is available. Installing it restarts the service: the TEC is off for about 20 seconds, then choose the mode again.": "Version %1 is available. Installing it restarts the service: the TEC is off for about 20 seconds, then choose the mode again.",
+  "Downloading and building %1… OpenKryo reopens by itself when it is done.": "Downloading and building %1… OpenKryo reopens by itself when it is done.",
+  "The update failed:": "The update failed:"
 }

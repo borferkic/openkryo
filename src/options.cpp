@@ -104,3 +104,49 @@ void Options::checkUpdates() {
     });
     process->start("sh", {"-c", "GH_TOKEN=$(gh auth token -u borferkic) exec gh api repos/borferkic/openkryo/tags --jq '.[].name'"});
 }
+
+void Options::installUpdate() {
+    if (m_updateStatus != "available" || m_latestVersion.isEmpty())
+        return;
+    m_updateStatus = "installing";
+    m_updateLog.clear();
+    emit updateChanged();
+    const QString tag = "v" + m_latestVersion;
+    // The repo is private, so it is cloned through the borferkic gh login, like the check.
+    const QString build = QStringLiteral(
+        "set -e\n"
+        "export GH_TOKEN=$(gh auth token -u borferkic)\n"
+        "src=\"$HOME/.cache/openkryo/src\"\n"
+        "rm -rf \"$src\"\n"
+        "gh repo clone borferkic/openkryo \"$src\" -- --quiet --depth 1 --branch \"$1\"\n"
+        "cmake -S \"$src\" -B \"$src/build\" -DCMAKE_BUILD_TYPE=Release\n"
+        "cmake --build \"$src/build\" -j\"$(nproc)\"\n"
+        "cmake --install \"$src/build\" --prefix \"$HOME/.local\"\n");
+    auto *process = new QProcess(this);
+    process->setProcessChannelMode(QProcess::MergedChannels);
+    connect(process, &QProcess::finished, this, [this, process](int code, QProcess::ExitStatus status) {
+        const QStringList lines = QString::fromUtf8(process->readAll()).split('\n', Qt::SkipEmptyParts);
+        process->deleteLater();
+        if (status != QProcess::NormalExit || code != 0) {
+            m_updateLog = lines.mid(qMax(0, lines.size() - 4)).join('\n');
+            m_updateStatus = "installFailed";
+            emit updateChanged();
+            return;
+        }
+        // Runs on after this window quits: the daemon restarts on the new binary with the port
+        // held in between, then the window comes back.
+        const QString restart = QStringLiteral(
+            "sleep 1\n"
+            "systemctl --user daemon-reload\n"
+            "if systemctl --user -q is-active openkryo-daemon; then\n"
+            "  systemctl --user stop openkryo-daemon\n"
+            "  \"$HOME/.local/bin/openkryo\" hold 15\n"
+            "  systemctl --user start openkryo-daemon\n"
+            "  sleep 3\n"
+            "fi\n"
+            "exec \"$HOME/.local/bin/openkryo\"\n");
+        QProcess::startDetached("sh", {"-c", restart});
+        QCoreApplication::quit();
+    });
+    process->start("sh", {"-c", build, "sh", tag});
+}

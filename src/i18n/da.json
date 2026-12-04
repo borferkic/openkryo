@@ -111,7 +111,6 @@
   "Below the dew point. Only with the socket insulated.": "Under dugpunktet. Kun med isoleret sokkel.",
   "Tick \"Socket insulated\" below to enable it.": "Sæt flueben i \"Sokkel isoleret\" nedenfor for at slå den til.",
   "Socket insulated": "Sokkel isoleret",
-  "Asked again every time OpenKryo opens, so a day without the insulation can't condense by mistake.": "Spørges igen, hver gang OpenKryo åbner, så en dag uden isolering ikke kondenserer ved en fejl.",
   "Status": "Status",
   "TEC": "TEC",
   "%1 V": "%1 V",
@@ -145,7 +144,6 @@
   "Check for updates": "Søg efter opdateringer",
   "Checking…": "Søger…",
   "You have the latest version (%1).": "Du har den nyeste version (%1).",
-  "Version %1 is available. Update from the repository and reinstall.": "Version %1 er tilgængelig. Opdatér fra repositoriet og geninstallér.",
   "Couldn't reach GitHub. Check the connection and the gh login.": "Kunne ikke nå GitHub. Tjek forbindelsen og gh-login.",
   "Installed: version %1": "Installeret: version %1",
   "Restart the Cryo board?": "Genstart Cryo-kortet?",
@@ -197,5 +195,10 @@
   "Custom temperature": "Brugerdefineret temperatur",
   "%1 °C is below the dew point (%2 °C): the block and the socket will condense unless they are insulated.": "%1 °C er under dugpunktet (%2 °C): blokken og soklen vil kondensere, medmindre de er isoleret.",
   "Custom · %1": "Brugerdefineret · %1",
-  "23 °C with the socket insulated, below the dew point on humid days.": "23 °C med isoleret sokkel, under dugpunktet på fugtige dage."
+  "23 °C with the socket insulated, below the dew point on humid days.": "23 °C med isoleret sokkel, under dugpunktet på fugtige dage.",
+  "Remembered between runs. Untick it whenever the insulation comes off.": "Huskes mellem kørsler. Fjern fluebenet, når isoleringen tages af.",
+  "Install %1": "Installer %1",
+  "Version %1 is available. Installing it restarts the service: the TEC is off for about 20 seconds, then choose the mode again.": "Version %1 er tilgængelig. Installationen genstarter tjenesten: TEC'en er slukket i cirka 20 sekunder, vælg derefter tilstanden igen.",
+  "Downloading and building %1… OpenKryo reopens by itself when it is done.": "Henter og bygger %1… OpenKryo åbner igen af sig selv, når det er færdigt.",
+  "The update failed:": "Opdateringen mislykkedes:"
 }

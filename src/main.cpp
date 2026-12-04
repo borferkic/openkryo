@@ -6,7 +6,10 @@
 #include <QLocalServer>
 #include <QLocalSocket>
 #include <QDebug>
+#include <QDateTime>
 #include <QFile>
+#include <QFileInfo>
+#include <QThread>
 #include <QQmlApplicationEngine>
 #include <QQmlContext>
 #include <QQuickStyle>
@@ -15,15 +18,38 @@
 #include <QUrl>
 
 #include <csignal>
+#include <fcntl.h>
+#include <unistd.h>
 
 #include "backend.h"
+#include "cryoport.h"
 #include "hosttemps.h"
 #include "options.h"
 #include "theme.h"
 #include "translator.h"
 #include "tray.h"
 
+// `openkryo hold SECONDS`: opens the board's port and keeps it open without a word, so a
+// board between hosts (the daemon restarting) doesn't fall into its reset loop. Needs no Qt app.
+static int holdPort(int seconds) {
+    const qint64 end = QDateTime::currentSecsSinceEpoch() + seconds;
+    while (QDateTime::currentSecsSinceEpoch() < end) {
+        const QString path = CryoPort::findDevice();
+        const int fd = path.isEmpty() ? -1 : ::open(QFile::encodeName(path).constData(), O_RDWR | O_NOCTTY);
+        if (fd < 0) {
+            QThread::msleep(50);
+            continue;
+        }
+        while (QDateTime::currentSecsSinceEpoch() < end && QFileInfo::exists(path))
+            QThread::msleep(200);
+        ::close(fd);
+    }
+    return 0;
+}
+
 int main(int argc, char *argv[]) {
+    if (argc > 2 && qstrcmp(argv[1], "hold") == 0)
+        return holdPort(QByteArray(argv[2]).toInt());
     // `openkryo daemon` has no window: it only keeps the board's port open and beating.
     // QGuiApplication aborts without a display, so decide this before it is built.
     const bool daemon = argc > 1 && qstrcmp(argv[1], "daemon") == 0;
@@ -34,7 +60,7 @@ int main(int argc, char *argv[]) {
     QApplication app(argc, argv);
     app.setApplicationName("openkryo");
     app.setOrganizationName("openkryo");
-    app.setApplicationVersion("1.0.8");
+    app.setApplicationVersion("1.0.9");
 
     // Matches the window to openkryo.desktop, so the compositor (Wayland app_id)
     // and the launcher pick up the installed icon. The compiled-in copy covers

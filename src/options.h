@@ -12,7 +12,8 @@ class Options : public QObject {
     // Closing or minimizing the window hides it in the tray instead (both turn the tray icon on).
     Q_PROPERTY(bool closeToTray READ closeToTray WRITE setCloseToTray NOTIFY trayChanged)
     Q_PROPERTY(bool minimizeToTray READ minimizeToTray WRITE setMinimizeToTray NOTIFY trayChanged)
-    // "", "checking", "latest", "available" or "failed"; latestVersion is set with "available".
+    // "", "checking", "latest", "available", "failed", "installing" or "installFailed";
+    // latestVersion is set with "available" and while installing.
     Q_PROPERTY(QString updateStatus READ updateStatus NOTIFY updateChanged)
     Q_PROPERTY(QString latestVersion READ latestVersion NOTIFY updateChanged)
 public:
@@ -33,6 +34,12 @@ public:
     QString latestVersion() const { return m_latestVersion; }
     // Asks GitHub for the repo's version tags (vX.Y.Z) through the borferkic gh login: the repo is private.
     Q_INVOKABLE void checkUpdates();
+    // Builds latestVersion from its tag and installs it in ~/.local, then restarts the daemon
+    // (holding the port so the board doesn't reset-loop) and reopens the window. The TEC is
+    // off for those seconds. The window quits once the build is installed.
+    Q_INVOKABLE void installUpdate();
+    Q_PROPERTY(QString updateLog READ updateLog NOTIFY updateChanged)
+    QString updateLog() const { return m_updateLog; }
 
     static QString autostartPath();
 
@@ -49,4 +56,5 @@ private:
     bool m_minimizeToTray = false;
     QString m_updateStatus;
     QString m_latestVersion;
+    QString m_updateLog; // the end of the build's output when it fails
 };

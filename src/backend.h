@@ -64,7 +64,7 @@ class Backend : public QObject {
     // off, quiet, power, insulated, or test (a fixed bench target from startCooling).
     Q_PROPERTY(QString coolMode READ coolMode NOTIFY coolingChanged)
     // The insulated mode cools below the dew point, so it is offered only after the user says
-    // the socket is insulated. Not remembered between runs on purpose.
+    // the socket is insulated. Remembered between runs (the user's block stays insulated).
     // The radiator fans' duty in percent as we last set it, or -1 while the board runs them itself.
     Q_PROPERTY(int fanPwm READ fanPwm NOTIFY coolingChanged)
     // The same for the pump.

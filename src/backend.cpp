@@ -51,6 +51,7 @@ const char *kindOf(CryoProtocol::Flag flag) {
 
 Backend::Backend(QObject *parent) : QObject(parent), m_port(this), m_log(this), m_watcher(this) {
     connect(&m_log, &EventLog::changed, this, &Backend::eventsChanged);
+    m_socketInsulated = QSettings().value(QStringLiteral("socketInsulated"), false).toBool();
     m_customTarget = qBound(kCustomMin, QSettings().value(QStringLiteral("customTarget"), m_customTarget).toDouble(), kCustomMax);
     m_coolTick.setInterval(1000);
     connect(&m_coolTick, &QTimer::timeout, this, [this] {
@@ -235,6 +236,7 @@ void Backend::setSocketInsulated(bool insulated) {
     if (insulated == m_socketInsulated)
         return;
     m_socketInsulated = insulated;
+    QSettings().setValue(QStringLiteral("socketInsulated"), insulated);
     // Taking the insulation back means the plates must not stay below the dew point.
     if (!insulated && m_cooling && m_coolMode == QLatin1String("insulated"))
         setCoolMode(QStringLiteral("power"));

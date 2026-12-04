@@ -111,7 +111,6 @@
   "Below the dew point. Only with the socket insulated.": "Bajo el punto de condensación. Solo con el socket aislado.",
   "Tick \"Socket insulated\" below to enable it.": "Marca «Socket aislado» abajo para activarlo.",
   "Socket insulated": "Socket aislado",
-  "Asked again every time OpenKryo opens, so a day without the insulation can't condense by mistake.": "Se pregunta cada vez que abres OpenKryo, para que un día sin aislamiento no condense por error.",
   "Status": "Estado",
   "TEC": "TEC",
   "%1 V": "%1 V",
@@ -145,7 +144,6 @@
   "Check for updates": "Buscar actualizaciones",
   "Checking…": "Buscando…",
   "You have the latest version (%1).": "Tienes la última versión (%1).",
-  "Version %1 is available. Update from the repository and reinstall.": "La versión %1 está disponible. Actualiza desde el repositorio y vuelve a instalar.",
   "Couldn't reach GitHub. Check the connection and the gh login.": "No se pudo conectar con GitHub. Revisa la conexión y la sesión de gh.",
   "Installed: version %1": "Instalada: versión %1",
   "Restart the Cryo board?": "¿Reiniciar la placa Cryo?",
@@ -197,5 +195,10 @@
   "Custom temperature": "Temperatura personalizada",
   "%1 °C is below the dew point (%2 °C): the block and the socket will condense unless they are insulated.": "%1 °C está por debajo del punto de condensación (%2 °C): el bloque y el socket condensarán si no están aislados.",
   "Custom · %1": "Personalizado · %1",
-  "23 °C with the socket insulated, below the dew point on humid days.": "23 °C con el socket aislado, bajo el punto de condensación en días húmedos."
+  "23 °C with the socket insulated, below the dew point on humid days.": "23 °C con el socket aislado, bajo el punto de condensación en días húmedos.",
+  "Remembered between runs. Untick it whenever the insulation comes off.": "Se recuerda entre reinicios. Desmárcala si quitas el aislamiento.",
+  "Install %1": "Instalar %1",
+  "Version %1 is available. Installing it restarts the service: the TEC is off for about 20 seconds, then choose the mode again.": "La versión %1 está disponible. Al instalarla se reinicia el servicio: el TEC se apaga unos 20 segundos y luego eliges el modo otra vez.",
+  "Downloading and building %1… OpenKryo reopens by itself when it is done.": "Descargando y compilando %1… OpenKryo se vuelve a abrir solo al terminar.",
+  "The update failed:": "La actualización falló:"
 }

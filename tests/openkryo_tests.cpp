@@ -876,6 +876,21 @@ private slots:
         QCOMPARE(again.customTarget(), 22.0);
     }
 
+    void theSocketInsulationIsRemembered() {
+        {
+            Backend backend;
+            backend.setSocketInsulated(true);
+        }
+        {
+            Backend again;
+            QVERIFY(again.socketInsulated());
+            QCOMPARE(again.targetFor("power"), Backend::kPowerInsulated);
+            again.setSocketInsulated(false);
+        }
+        Backend last;
+        QVERIFY(!last.socketInsulated());
+    }
+
     void coolingStopsByItself() {
         FakeBoard board;
         teachPowered(board);
