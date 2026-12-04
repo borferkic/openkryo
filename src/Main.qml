@@ -32,6 +32,7 @@ ApplicationWindow {
     readonly property color cardColor: theme.colors.lighter_background || Qt.lighter(theme.background, 1.25)
 
     readonly property bool online: backend.state === "online"
+    readonly property bool compact: width < 760
 
     function flagActive(id) {
         const list = backend.flags
@@ -507,6 +508,7 @@ ApplicationWindow {
                     }
                     Label {
                         objectName: "byline"
+                        visible: !win.compact
                         text: "by Boris SdK"
                         color: win.dimColor
                     }
@@ -526,7 +528,7 @@ ApplicationWindow {
                     Rectangle { visible: backend.cooling; Layout.preferredWidth: 1; Layout.preferredHeight: 24; color: win.dimColor }
                     Label {
                         objectName: "since"
-                        visible: win.online
+                        visible: win.online && !win.compact
                         text: qsTr("since %1").arg(Qt.formatTime(backend.connectedSince, "HH:mm:ss"))
                         color: win.dimColor
                     }
@@ -553,7 +555,8 @@ ApplicationWindow {
 
                 // The sidebar: one entry per section, with its key.
                 Rectangle {
-                    Layout.preferredWidth: 230
+                    // A narrow window keeps only the icons, so the readings get the room.
+                    Layout.preferredWidth: win.compact ? 64 : 230
                     Layout.fillHeight: true
                     color: Qt.darker(win.cardColor, 1.08)
                     ColumnLayout {
@@ -574,6 +577,9 @@ ApplicationWindow {
                                 color: current ? Qt.rgba(theme.accent.r, theme.accent.g, theme.accent.b, 0.16)
                                      : (navHover.hovered ? Qt.rgba(1, 1, 1, 0.05) : "transparent")
                                 HoverHandler { id: navHover }
+                                ToolTip.visible: win.compact && navHover.hovered
+                                ToolTip.text: navItem.modelData.title
+                                ToolTip.delay: 300
                                 RowLayout {
                                     anchors.fill: parent
                                     anchors.leftMargin: 12
@@ -581,6 +587,7 @@ ApplicationWindow {
                                     spacing: 12
                                     Glyph { name: navItem.modelData.icon; tint: navItem.current ? theme.accent : theme.foreground; size: 20 }
                                     Label {
+                                        visible: !win.compact
                                         Layout.fillWidth: true
                                         text: navItem.modelData.title
                                         font.bold: navItem.current
@@ -597,6 +604,7 @@ ApplicationWindow {
                         }
                         Item { Layout.fillHeight: true }
                         Label {
+                            visible: !win.compact
                             Layout.fillWidth: true
                             text: qsTr("Press ? for shortcuts")
                             color: win.dimColor
@@ -652,8 +660,10 @@ ApplicationWindow {
                             }
 
                             GridLayout {
+                                id: readouts
                                 Layout.fillWidth: true
-                                columns: 4
+                                // As many columns as fit a whole reading: 4 on a wide window, down to 1 on a very narrow one.
+                                columns: Math.max(1, Math.min(4, Math.floor((width + columnSpacing) / (190 + columnSpacing))))
                                 columnSpacing: 12
                                 rowSpacing: 12
                                 Readout {
@@ -761,7 +771,8 @@ ApplicationWindow {
                                 hint: qsTr("Quiet and Power follow the dew point on their own, so nothing condenses. Changing mode keeps the TEC on and only moves its target.")
                                 GridLayout {
                                     Layout.fillWidth: true
-                                    columns: 4
+                                    // Four modes in a row when each gets room for its name, else two by two.
+                                    columns: width >= 4 * 170 + 3 * columnSpacing ? 4 : 2
                                     columnSpacing: 10
                                     rowSpacing: 10
                                     ModeCard {
