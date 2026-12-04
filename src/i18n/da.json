@@ -124,7 +124,7 @@
   "Device": "Enhed",
   "Restart the Cryo board": "Genstart Cryo-kortet",
   "Turns the TEC off and restarts the board's firmware. It answers again a few seconds later.": "Slukker TEC'en og genstarter kortets firmware. Det svarer igen et par sekunder senere.",
-  "Hardware %1 · Firmware %2": "Hardware %1 · Firmware %2",
+  "ML360 Sub-Zero Board · rev. %1 · Firmware %2": "ML360 Sub-Zero Board · rev. %1 · Firmware %2",
   "Port %1": "Port %1",
   "No port open": "Ingen port åben",
   "%Ln disconnections": {
@@ -200,5 +200,8 @@
   "Install %1": "Installer %1",
   "Version %1 is available. Installing it restarts the service: the TEC is off for about 20 seconds, then choose the mode again.": "Version %1 er tilgængelig. Installationen genstarter tjenesten: TEC'en er slukket i cirka 20 sekunder, vælg derefter tilstanden igen.",
   "Downloading and building %1… OpenKryo reopens by itself when it is done.": "Henter og bygger %1… OpenKryo åbner igen af sig selv, når det er færdigt.",
-  "The update failed:": "Opdateringen mislykkedes:"
+  "The update failed:": "Opdateringen mislykkedes:",
+  "Clear log…": "Ryd log…",
+  "Clear the log?": "Ryd loggen?",
+  "Every connection event is deleted, also from the file the service keeps. Export it first if you want a copy.": "Alle forbindelseshændelser slettes, også fra filen, som tjenesten gemmer. Eksportér den først, hvis du vil have en kopi."
 }

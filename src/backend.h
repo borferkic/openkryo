@@ -122,6 +122,8 @@ public:
     Q_INVOKABLE void setPumpPwm(int percent);
     // Writes the log, oldest first, as tab-separated text. Returns false if the file can't be written.
     Q_INVOKABLE bool exportLog(const QUrl &to) const;
+    // Empties the connection history, in the window and in the daemon's file.
+    Q_INVOKABLE void clearLog();
     // Turns the TEC off and restarts the board's firmware (RESET_BOARD).
     Q_INVOKABLE void resetBoard();
 

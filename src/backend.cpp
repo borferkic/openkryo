@@ -488,6 +488,13 @@ bool Backend::exportLog(const QUrl &to) const {
     return file.write(out) == out.size();
 }
 
+void Backend::clearLog() {
+    if (forward(QStringLiteral("clearLog")))
+        return;
+    m_log.clear(true);
+    broadcast(QJsonObject{{"cleared", true}});
+}
+
 void Backend::resetBoard() {
     if (forward(QStringLiteral("resetBoard")))
         return;
@@ -604,6 +611,8 @@ void Backend::handleCall(const QJsonObject &call) {
         setCustomTarget(args.at(0).toDouble());
     else if (method == QLatin1String("setSocketInsulated"))
         setSocketInsulated(args.at(0).toBool());
+    else if (method == QLatin1String("clearLog"))
+        clearLog();
     else if (method == QLatin1String("resetBoard"))
         resetBoard();
 }
@@ -639,6 +648,8 @@ bool Backend::tryDaemon() {
                 m_daemonBuffer.remove(0, end + 1);
                 if (message.contains("snapshot"))
                     applySnapshot(message["snapshot"].toObject());
+                else if (message.contains("cleared"))
+                    m_log.clear(false);
                 else if (message.contains("event")) {
                     const QJsonObject e = message["event"].toObject();
                     m_log.record(e["kind"].toString(), e["detail"].toString(), e["seconds"].toDouble(-1),

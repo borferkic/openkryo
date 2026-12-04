@@ -124,7 +124,7 @@
   "Device": "Device",
   "Restart the Cryo board": "Restart the Cryo board",
   "Turns the TEC off and restarts the board's firmware. It answers again a few seconds later.": "Turns the TEC off and restarts the board's firmware. It answers again a few seconds later.",
-  "Hardware %1 · Firmware %2": "Hardware %1 · Firmware %2",
+  "ML360 Sub-Zero Board · rev. %1 · Firmware %2": "ML360 Sub-Zero Board · rev. %1 · Firmware %2",
   "Port %1": "Port %1",
   "No port open": "No port open",
   "%Ln disconnections": {
@@ -200,5 +200,8 @@
   "Install %1": "Install %1",
   "Version %1 is available. Installing it restarts the service: the TEC is off for about 20 seconds, then choose the mode again.": "Version %1 is available. Installing it restarts the service: the TEC is off for about 20 seconds, then choose the mode again.",
   "Downloading and building %1… OpenKryo reopens by itself when it is done.": "Downloading and building %1… OpenKryo reopens by itself when it is done.",
-  "The update failed:": "The update failed:"
+  "The update failed:": "The update failed:",
+  "Clear log…": "Clear log…",
+  "Clear the log?": "Clear the log?",
+  "Every connection event is deleted, also from the file the service keeps. Export it first if you want a copy.": "Every connection event is deleted, also from the file the service keeps. Export it first if you want a copy."
 }

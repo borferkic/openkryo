@@ -89,3 +89,13 @@ QVariantList EventLog::entries() const {
         list.append(QVariantMap{{"time", it->time}, {"kind", it->kind}, {"detail", it->detail}, {"seconds", it->seconds}});
     return list;
 }
+
+void EventLog::clear(bool emptyFile) {
+    m_entries.clear();
+    if (emptyFile) {
+        QFile file(m_path);
+        if (file.exists() && !file.resize(0))
+            qWarning().noquote() << "cannot empty the event log" << m_path << file.errorString();
+    }
+    emit changed();
+}

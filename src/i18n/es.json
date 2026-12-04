@@ -124,7 +124,7 @@
   "Device": "Dispositivo",
   "Restart the Cryo board": "Reiniciar la placa Cryo",
   "Turns the TEC off and restarts the board's firmware. It answers again a few seconds later.": "Apaga el TEC y reinicia el firmware de la placa. Vuelve a responder a los pocos segundos.",
-  "Hardware %1 · Firmware %2": "Hardware %1 · Firmware %2",
+  "ML360 Sub-Zero Board · rev. %1 · Firmware %2": "ML360 Sub-Zero Board · rev. %1 · Firmware %2",
   "Port %1": "Puerto %1",
   "No port open": "Ningún puerto abierto",
   "%Ln disconnections": {
@@ -200,5 +200,8 @@
   "Install %1": "Instalar %1",
   "Version %1 is available. Installing it restarts the service: the TEC is off for about 20 seconds, then choose the mode again.": "La versión %1 está disponible. Al instalarla se reinicia el servicio: el TEC se apaga unos 20 segundos y luego eliges el modo otra vez.",
   "Downloading and building %1… OpenKryo reopens by itself when it is done.": "Descargando y compilando %1… OpenKryo se vuelve a abrir solo al terminar.",
-  "The update failed:": "La actualización falló:"
+  "The update failed:": "La actualización falló:",
+  "Clear log…": "Limpiar registro…",
+  "Clear the log?": "¿Limpiar el registro?",
+  "Every connection event is deleted, also from the file the service keeps. Export it first if you want a copy.": "Se borran todos los eventos de conexión, también del archivo que guarda el servicio. Expórtalo antes si quieres una copia."
 }

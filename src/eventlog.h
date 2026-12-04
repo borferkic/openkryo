@@ -28,6 +28,9 @@ public:
     void record(const QString &kind, const QString &detail, double seconds = -1,
                 const QDateTime &when = QDateTime::currentDateTime());
 
+    // Forgets every entry, and empties the file when asked to (the daemon, or a window on its own).
+    void clear(bool emptyFile);
+
     // Each entry: { time (a date), kind, detail, seconds }, newest first.
     QVariantList entries() const;
 

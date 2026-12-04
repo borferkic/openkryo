@@ -891,6 +891,34 @@ private slots:
         QVERIFY(!last.socketInsulated());
     }
 
+    void clearingTheLogEmptiesTheDaemonsFileAndTheWindow() {
+        QTemporaryDir dir;
+        const QString path = dir.filePath("events.log");
+        const QString name = QStringLiteral("openkryo-clear-%1").arg(QCoreApplication::applicationPid());
+        Backend daemon;
+        daemon.setLogPath(path);
+        daemon.setPersistLog(true);
+        daemon.setDevicePath(dir.filePath("no-board"));
+        daemon.serve(name);
+        daemon.start();
+        Backend window;
+        window.setDevicePath(dir.filePath("no-board"));
+        window.setUseDaemon(true, name);
+        window.start();
+        QVERIFY(window.remote());
+        QTest::qWait(200); // the daemon accepts the window's connection in its event loop
+        // Two events through the daemon's own log reach the window.
+        daemon.findChild<EventLog *>()->record("note", "one");
+        daemon.findChild<EventLog *>()->record("note", "two");
+        QTRY_COMPARE_WITH_TIMEOUT(window.events().size(), 2, 3000);
+        QVERIFY(QFileInfo(path).size() > 0);
+
+        window.clearLog();
+        QTRY_COMPARE_WITH_TIMEOUT(daemon.events().size(), 0, 3000);
+        QTRY_COMPARE_WITH_TIMEOUT(window.events().size(), 0, 3000);
+        QCOMPARE(QFileInfo(path).size(), qint64(0));
+    }
+
     void coolingStopsByItself() {
         FakeBoard board;
         teachPowered(board);

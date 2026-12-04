@@ -1075,7 +1075,7 @@ ApplicationWindow {
                                     objectName: "versions"
                                     visible: backend.hwVersion !== ""
                                     Layout.fillWidth: true
-                                    text: qsTr("Hardware %1 · Firmware %2").arg(backend.hwVersion).arg(backend.fwVersion)
+                                    text: qsTr("ML360 Sub-Zero Board · rev. %1 · Firmware %2").arg(backend.hwVersion).arg(backend.fwVersion)
                                 }
                                 Label {
                                     Layout.fillWidth: true
@@ -1117,6 +1117,14 @@ ApplicationWindow {
                                     enabled: backend.events.length > 0
                                     Material.roundedScale: theme.radius
                                     onClicked: exportDialog.open()
+                                }
+                                Button {
+                                    Material.accent: win.buttonColor
+                                    objectName: "clearLog"
+                                    text: qsTr("Clear log…")
+                                    enabled: backend.events.length > 0
+                                    Material.roundedScale: theme.radius
+                                    onClicked: clearConfirm.open()
                                 }
                                 Label {
                                     Layout.maximumWidth: 420
@@ -1382,6 +1390,30 @@ ApplicationWindow {
             text: backend.cooling ? qsTr("Cooling is on: the TEC turns off first. Choose the mode again once the board is back.")
                                   : qsTr("The board disconnects for a few seconds and comes back on its own.")
           }
+        }
+    }
+
+    Dialog {
+        id: clearConfirm
+        objectName: "clearConfirm"
+        anchors.centerIn: Overlay.overlay
+        modal: true
+        title: qsTr("Clear the log?")
+        Material.roundedScale: theme.radius
+        background: Rectangle {
+            color: theme.background
+            border.color: theme.colors.selection
+            radius: theme.radius
+        }
+        standardButtons: Dialog.Ok | Dialog.Cancel
+        onAccepted: {
+            backend.clearLog()
+            exportResult.text = ""
+        }
+        Label {
+            width: 380
+            wrapMode: Text.Wrap
+            text: qsTr("Every connection event is deleted, also from the file the service keeps. Export it first if you want a copy.")
         }
     }
 
