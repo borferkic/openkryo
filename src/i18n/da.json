@@ -189,5 +189,7 @@
   "Close to the tray": "Luk til bakken",
   "Minimize to the tray": "Minimér til bakken",
   "Closing or minimizing the window hides it in the tray instead of quitting. Both turn the tray icon on.": "Når vinduet lukkes eller minimeres, skjules det i bakken i stedet for at afslutte. Begge slår bakkeikonet til.",
-  "An icon in the bar with the cooling state and a quick menu. Quit from its menu or with Ctrl+Q.": "Et ikon i bjælken med kølestatus og en hurtigmenu. Afslut fra menuen eller med Ctrl+Q."
+  "An icon in the bar with the cooling state and a quick menu. Quit from its menu or with Ctrl+Q.": "Et ikon i bjælken med kølestatus og en hurtigmenu. Afslut fra menuen eller med Ctrl+Q.",
+  "In use by the OpenKryo service": "I brug af OpenKryo-tjenesten",
+  "The background service already holds the board's port, so this window stays off it: two programs talking to the board at once make it reset in a loop.": "Baggrundstjenesten har allerede kortets port, så dette vindue holder sig fra den: to programmer, der taler med kortet samtidig, får det til at genstarte i en løkke."
 }

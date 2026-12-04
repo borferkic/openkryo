@@ -52,6 +52,14 @@ bool CryoPort::open(const QString &path, QString *error) {
             *error = QString::fromLocal8Bit(std::strerror(errno));
         return false;
     }
+    // Only one host may talk to the board: two at once interleave their requests and the
+    // board resets itself in a loop (seen 2026-12-04). A second open() now fails with EBUSY.
+    if (ioctl(fd, TIOCEXCL) != 0) {
+        if (error)
+            *error = QString::fromLocal8Bit(std::strerror(errno));
+        ::close(fd);
+        return false;
+    }
     termios tio;
     if (tcgetattr(fd, &tio) == 0) {
         cfmakeraw(&tio);

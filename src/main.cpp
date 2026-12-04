@@ -6,12 +6,15 @@
 #include <QLocalServer>
 #include <QLocalSocket>
 #include <QDebug>
+#include <QFile>
 #include <QQmlApplicationEngine>
 #include <QQmlContext>
 #include <QQuickStyle>
 #include <QQuickWindow>
 #include <QTimer>
 #include <QUrl>
+
+#include <csignal>
 
 #include "backend.h"
 #include "hosttemps.h"
@@ -31,7 +34,7 @@ int main(int argc, char *argv[]) {
     QApplication app(argc, argv);
     app.setApplicationName("openkryo");
     app.setOrganizationName("openkryo");
-    app.setApplicationVersion("1.0.5");
+    app.setApplicationVersion("1.0.6");
 
     // Matches the window to openkryo.desktop, so the compositor (Wayland app_id)
     // and the launcher pick up the installed icon. The compiled-in copy covers
@@ -46,8 +49,26 @@ int main(int argc, char *argv[]) {
             qInfo().noquote() << "state:" << backend.state() << backend.devicePath() << backend.error();
         });
         backend.setPersistLog(true);
+        // The port's one owner: windows and the bar widget's menu talk to the board through it.
+        backend.serve();
+        // The bar widget reads this; refreshed on every change and every few seconds so a stale
+        // file means the daemon is gone.
+        HostTemps host;
+        QByteArray lastStatus;
+        qint64 lastStatusAt = 0;
+        const auto writeStatus = [&] { Tray::writeStatusFile(&backend, &host, lastStatus, lastStatusAt); };
+        for (auto signal : {&Backend::stateChanged, &Backend::readingsChanged, &Backend::coolingChanged})
+            QObject::connect(&backend, signal, &app, writeStatus);
+        QTimer statusTimer;
+        statusTimer.setInterval(5000);
+        QObject::connect(&statusTimer, &QTimer::timeout, &app, writeStatus);
+        statusTimer.start();
+        // systemd stops the unit with SIGTERM: quit cleanly so the TEC is turned off on the way out.
+        std::signal(SIGTERM, [](int) { QMetaObject::invokeMethod(qApp, "quit", Qt::QueuedConnection); });
         backend.start();
-        return app.exec();
+        const int code = app.exec();
+        QFile::remove(Tray::statusPath());
+        return code;
     }
 
     // One window at a time: two would fight over the board's port. A second start
@@ -70,6 +91,11 @@ int main(int argc, char *argv[]) {
             probe.waitForBytesWritten(300);
             return 0;
         }
+        // No window yet: the bar widget's mode menu goes straight to the daemon, if one runs.
+        const int mode = app.arguments().indexOf("--mode");
+        if (mode > 0 && mode + 1 < app.arguments().size()
+            && Backend::sendToDaemon("setCoolMode", {app.arguments()[mode + 1]}))
+            return 0;
         QLocalServer::removeServer("openkryo");
         single.listen("openkryo");
     }
@@ -83,6 +109,7 @@ int main(int argc, char *argv[]) {
 
     Theme theme;
     Backend backend;
+    backend.setUseDaemon(!looking);
     Options options;
     HostTemps host;
     Tray tray(&backend, &host, &options);

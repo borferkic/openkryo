@@ -19,6 +19,8 @@ public:
     Tray(Backend *backend, HostTemps *host, Options *options, QObject *parent = nullptr);
     ~Tray() override;
     static QString statusPath();
+    // What the bar widget reads. The daemon writes it too, through this.
+    static void writeStatusFile(const Backend *backend, const HostTemps *host, QByteArray &last, qint64 &lastAt);
 
 signals:
     void showRequested(int section); // -1 keeps the current section
@@ -38,6 +40,7 @@ private:
     QString m_iconKey;
     QByteArray m_lastStatus;
     qint64 m_lastStatusAt = 0;
+    bool m_wroteStatus = false;
     QAction *m_header = nullptr;
     QMenu *m_modeMenu = nullptr;
     QList<QAction *> m_modeActions;

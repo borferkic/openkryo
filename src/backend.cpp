@@ -4,12 +4,20 @@
 
 #include <QFile>
 #include <QFileInfo>
+#include <QJsonArray>
+#include <QJsonDocument>
+#include <QLocalServer>
+#include <QLocalSocket>
+
+#include <cerrno>
+#include <cstring>
 
 
 namespace {
 
 constexpr int kMissedBeatsBeforeSilent = 3;
 constexpr int kWarmupBeats = 3;
+constexpr int kBusyRetryMs = 3000;
 constexpr int kFanMin = 30;
 constexpr int kFanMinCooling = 40; // Intel's own lowest duty
 constexpr int kPumpMin = 50;
@@ -73,7 +81,7 @@ Backend::Backend(QObject *parent) : QObject(parent), m_port(this), m_log(this), 
 
 // Quitting in the middle of a test must not leave the TEC running.
 Backend::~Backend() {
-    if (m_cooling)
+    if (m_cooling && !m_remote) // a window mirroring the daemon leaves the TEC to it
         m_port.sendNow(CryoProtocol::TecDisable, QByteArray("\x01\x00\x00\x00", 4));
 }
 
@@ -131,6 +139,8 @@ void Backend::beginCooling(const QString &detail) {
 }
 
 void Backend::startCooling(double target, bool timed) {
+    if (forward(QStringLiteral("startCooling"), {target, timed}))
+        return;
     if (m_cooling || !coolBlocker().isEmpty())
         return;
     m_coolMode = QStringLiteral("test");
@@ -140,6 +150,8 @@ void Backend::startCooling(double target, bool timed) {
 }
 
 void Backend::setCoolMode(const QString &mode) {
+    if (forward(QStringLiteral("setCoolMode"), {mode}))
+        return;
     if (mode == QLatin1String("off"))
         return stopCooling();
     if (mode != QLatin1String("quiet") && mode != QLatin1String("power") && mode != QLatin1String("insulated"))
@@ -164,6 +176,8 @@ void Backend::setCoolMode(const QString &mode) {
 }
 
 void Backend::setFanPwm(int percent) {
+    if (forward(QStringLiteral("setFanPwm"), {percent}))
+        return;
     const int duty = qBound(m_cooling ? kFanMinCooling : kFanMin, percent, 100);
     if (duty == m_fanPwm)
         return;
@@ -173,6 +187,8 @@ void Backend::setFanPwm(int percent) {
 }
 
 void Backend::setPumpPwm(int percent) {
+    if (forward(QStringLiteral("setPumpPwm"), {percent}))
+        return;
     const int duty = qBound(m_cooling ? kPumpMinCooling : kPumpMin, percent, 100);
     if (duty == m_pumpPwm)
         return;
@@ -190,6 +206,8 @@ void Backend::sendPwm(quint8 op, int percent) {
 }
 
 void Backend::setSocketInsulated(bool insulated) {
+    if (forward(QStringLiteral("setSocketInsulated"), {insulated}))
+        return;
     if (insulated == m_socketInsulated)
         return;
     m_socketInsulated = insulated;
@@ -200,6 +218,8 @@ void Backend::setSocketInsulated(bool insulated) {
 }
 
 void Backend::stopCooling(const QString &reason) {
+    if (forward(QStringLiteral("stopCooling"), {reason}))
+        return;
     // Sent even when we think it's off: turning the TEC off must never be skipped.
     if (m_port.isOpen())
         m_port.request(CryoProtocol::TecDisable, QByteArray("\x01\x00\x00\x00", 4));
@@ -222,6 +242,13 @@ void Backend::start() {
 }
 
 void Backend::connectToBoard() {
+    if (m_remote || tryDaemon())
+        return;
+    if (QDateTime::currentMSecsSinceEpoch() < m_daemonGraceUntil) {
+        setState(QStringLiteral("searching"));
+        QTimer::singleShot(1000, this, &Backend::connectToBoard);
+        return;
+    }
     if (m_port.isOpen())
         return;
     const QString path = m_devicePathOverride.isEmpty() ? CryoPort::findDevice() : m_devicePathOverride;
@@ -244,6 +271,16 @@ void Backend::connectToBoard() {
         setState(QStringLiteral("connecting"));
         pollBoard();
         m_poll.start();
+        return;
+    }
+    if (error == QString::fromLocal8Bit(std::strerror(EBUSY))) {
+        // Another OpenKryo (normally the daemon) has the port: never compete with it.
+        m_openAttempts = 0;
+        setState(QStringLiteral("busy"));
+        QTimer::singleShot(kBusyRetryMs, this, [this] {
+            if (!m_port.isOpen())
+                connectToBoard();
+        });
         return;
     }
     if (++m_openAttempts < kOpenAttempts) {
@@ -377,7 +414,7 @@ void Backend::recordTransition(const QString &from, const QString &to, const QSt
         m_log.record(from == QLatin1String("silent") ? QStringLiteral("recovered") : QStringLiteral("connected"), m_devicePath);
     } else if (to == QLatin1String("silent")) {
         m_log.record(QStringLiteral("silent"), m_devicePath, connectedFor);
-    } else if (to == QLatin1String("searching") && from != QLatin1String("denied")) {
+    } else if (to == QLatin1String("searching") && from != QLatin1String("denied") && from != QLatin1String("busy")) {
         m_log.record(QStringLiteral("disconnected"), m_devicePath, connectedFor);
         m_connectedSince = QDateTime();
     } else if (to == QLatin1String("denied")) {
@@ -421,6 +458,8 @@ bool Backend::exportLog(const QUrl &to) const {
 }
 
 void Backend::resetBoard() {
+    if (forward(QStringLiteral("resetBoard")))
+        return;
     if (m_state != QStringLiteral("online"))
         return;
     if (m_cooling)
@@ -429,4 +468,177 @@ void Backend::resetBoard() {
     m_log.record(QStringLiteral("reset"), QStringLiteral("from OpenKryo"));
     // A board that is booting resets again if it gets a burst of readings: warm up again.
     m_goodBeats = 0;
+}
+
+// --- One owner for the port: the daemon serves, windows mirror -------------------------
+
+QJsonObject Backend::snapshot() const {
+    return QJsonObject{
+        {"state", m_state}, {"devicePath", m_devicePath}, {"error", m_error},
+        {"connectedSince", m_connectedSince.isValid() ? QJsonValue(m_connectedSince.toMSecsSinceEpoch()) : QJsonValue()},
+        {"hasReadings", m_hasReadings}, {"register", double(m_register)},
+        {"boardTemp", m_boardTemp}, {"tecTemp", m_tecTemp}, {"humidity", m_humidity}, {"dewPoint", m_dewPoint},
+        {"fanRpm", m_fanRpm}, {"pumpRpm", m_pumpRpm}, {"hwVersion", m_hwVersion}, {"fwVersion", m_fwVersion},
+        {"tecVoltage", m_tecVoltage}, {"tecCurrent", m_tecCurrent},
+        {"cooling", m_cooling}, {"coolRemaining", m_coolRemaining}, {"coolTimed", m_coolTimed},
+        {"coolTarget", m_coolTarget}, {"coolMode", m_coolMode}, {"socketInsulated", m_socketInsulated},
+        {"fanPwm", m_fanPwm}, {"pumpPwm", m_pumpPwm}, {"coolStopReason", m_coolStopReason}};
+}
+
+void Backend::applySnapshot(const QJsonObject &s) {
+    m_state = s["state"].toString();
+    m_devicePath = s["devicePath"].toString();
+    m_error = s["error"].toString();
+    m_connectedSince = s["connectedSince"].isNull() ? QDateTime() : QDateTime::fromMSecsSinceEpoch(qint64(s["connectedSince"].toDouble()));
+    m_hasReadings = s["hasReadings"].toBool();
+    m_register = quint32(s["register"].toDouble());
+    m_boardTemp = s["boardTemp"].toDouble();
+    m_tecTemp = s["tecTemp"].toDouble();
+    m_humidity = s["humidity"].toDouble();
+    m_dewPoint = s["dewPoint"].toDouble();
+    m_fanRpm = s["fanRpm"].toInt();
+    m_pumpRpm = s["pumpRpm"].toInt();
+    m_hwVersion = s["hwVersion"].toString();
+    m_fwVersion = s["fwVersion"].toString();
+    m_tecVoltage = s["tecVoltage"].toDouble();
+    m_tecCurrent = s["tecCurrent"].toDouble();
+    m_cooling = s["cooling"].toBool();
+    m_coolRemaining = s["coolRemaining"].toInt();
+    m_coolTimed = s["coolTimed"].toBool();
+    m_coolTarget = s["coolTarget"].toDouble();
+    m_coolMode = s["coolMode"].toString();
+    m_socketInsulated = s["socketInsulated"].toBool();
+    m_fanPwm = s["fanPwm"].toInt();
+    m_pumpPwm = s["pumpPwm"].toInt();
+    m_coolStopReason = s["coolStopReason"].toString();
+    emit stateChanged();
+    emit readingsChanged();
+    emit coolingChanged();
+}
+
+void Backend::serve(const QString &name) {
+    m_server = new QLocalServer(this);
+    m_server->setSocketOptions(QLocalServer::UserAccessOption);
+    QLocalServer::removeServer(name);
+    if (!m_server->listen(name))
+        qWarning() << "OpenKryo: cannot serve on" << name << m_server->errorString();
+    connect(m_server, &QLocalServer::newConnection, this, [this] {
+        while (QLocalSocket *client = m_server->nextPendingConnection()) {
+            connect(client, &QLocalSocket::disconnected, client, &QObject::deleteLater);
+            connect(client, &QLocalSocket::readyRead, client, [this, client] {
+                while (client->canReadLine())
+                    handleCall(QJsonDocument::fromJson(client->readLine()).object());
+            });
+            client->write(QJsonDocument(QJsonObject{{"snapshot", snapshot()}}).toJson(QJsonDocument::Compact) + '\n');
+        }
+    });
+    for (auto signal : {&Backend::stateChanged, &Backend::readingsChanged, &Backend::coolingChanged})
+        connect(this, signal, this, [this] { broadcast(QJsonObject{{"snapshot", snapshot()}}); });
+    connect(&m_log, &EventLog::changed, this, [this] {
+        const QVariantList entries = m_log.entries();
+        if (entries.isEmpty())
+            return;
+        const QVariantMap e = entries.first().toMap();
+        broadcast(QJsonObject{{"event", QJsonObject{
+            {"time", e["time"].toDateTime().toMSecsSinceEpoch()}, {"kind", e["kind"].toString()},
+            {"detail", e["detail"].toString()}, {"seconds", e["seconds"].toDouble()}}}});
+    });
+}
+
+void Backend::broadcast(const QJsonObject &message) {
+    if (!m_server)
+        return;
+    const QByteArray line = QJsonDocument(message).toJson(QJsonDocument::Compact) + '\n';
+    for (QLocalSocket *client : m_server->findChildren<QLocalSocket *>())
+        if (client->state() == QLocalSocket::ConnectedState)
+            client->write(line);
+}
+
+// Only the commands a window has; anything else is ignored.
+void Backend::handleCall(const QJsonObject &call) {
+    const QString method = call["call"].toString();
+    const QJsonArray args = call["args"].toArray();
+    if (method == QLatin1String("startCooling"))
+        startCooling(args.at(0).toDouble(), args.at(1).toBool(true));
+    else if (method == QLatin1String("stopCooling"))
+        stopCooling(args.at(0).toString(QStringLiteral("user")));
+    else if (method == QLatin1String("setCoolMode"))
+        setCoolMode(args.at(0).toString());
+    else if (method == QLatin1String("setFanPwm"))
+        setFanPwm(args.at(0).toInt());
+    else if (method == QLatin1String("setPumpPwm"))
+        setPumpPwm(args.at(0).toInt());
+    else if (method == QLatin1String("setSocketInsulated"))
+        setSocketInsulated(args.at(0).toBool());
+    else if (method == QLatin1String("resetBoard"))
+        resetBoard();
+}
+
+bool Backend::forward(const QString &method, const QVariantList &args) {
+    if (!m_remote)
+        return false;
+    m_daemon->write(QJsonDocument(QJsonObject{{"call", method}, {"args", QJsonArray::fromVariantList(args)}}).toJson(QJsonDocument::Compact) + '\n');
+    return true;
+}
+
+bool Backend::sendToDaemon(const QString &method, const QVariantList &args, const QString &name) {
+    QLocalSocket socket;
+    socket.connectToServer(name);
+    if (!socket.waitForConnected(300))
+        return false;
+    socket.write(QJsonDocument(QJsonObject{{"call", method}, {"args", QJsonArray::fromVariantList(args)}}).toJson(QJsonDocument::Compact) + '\n');
+    socket.waitForBytesWritten(300);
+    socket.disconnectFromServer();
+    return true;
+}
+
+bool Backend::tryDaemon() {
+    if (!m_useDaemon)
+        return false;
+    if (!m_daemon) {
+        m_daemon = new QLocalSocket(this);
+        connect(m_daemon, &QLocalSocket::readyRead, this, [this] {
+            m_daemonBuffer += m_daemon->readAll();
+            int end;
+            while ((end = m_daemonBuffer.indexOf('\n')) >= 0) {
+                const QJsonObject message = QJsonDocument::fromJson(m_daemonBuffer.left(end)).object();
+                m_daemonBuffer.remove(0, end + 1);
+                if (message.contains("snapshot"))
+                    applySnapshot(message["snapshot"].toObject());
+                else if (message.contains("event")) {
+                    const QJsonObject e = message["event"].toObject();
+                    m_log.record(e["kind"].toString(), e["detail"].toString(), e["seconds"].toDouble(-1),
+                                 QDateTime::fromMSecsSinceEpoch(qint64(e["time"].toDouble())));
+                }
+            }
+        });
+        connect(m_daemon, &QLocalSocket::disconnected, this, &Backend::onDaemonLost);
+    }
+    m_daemon->connectToServer(m_daemonName);
+    if (!m_daemon->waitForConnected(300)) {
+        m_daemon->abort();
+        return false;
+    }
+    m_remote = true;
+    m_daemonBuffer.clear();
+    m_poll.stop();
+    m_retry.stop();
+    m_port.close();
+    return true;
+}
+
+// The daemon went away (restarted, or stopped): give it a moment to come back before this
+// window opens the port itself, so the two never fight over it.
+void Backend::onDaemonLost() {
+    if (!m_remote)
+        return;
+    m_remote = false;
+    m_cooling = false; // the daemon turned the TEC off on its way out
+    m_hasReadings = false;
+    m_daemonGraceUntil = QDateTime::currentMSecsSinceEpoch() + 10000;
+    m_state = QStringLiteral("searching");
+    emit stateChanged();
+    emit readingsChanged();
+    emit coolingChanged();
+    QTimer::singleShot(500, this, &Backend::connectToBoard);
 }

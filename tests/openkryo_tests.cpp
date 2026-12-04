@@ -797,6 +797,49 @@ private slots:
         QCOMPARE(backend.coolStopReason(), QStringLiteral("user"));
     }
 
+    void aWindowMirrorsTheDaemonAndNeverOpensThePort() {
+        FakeBoard board;
+        teachPowered(board);
+        const QString name = QStringLiteral("openkryo-test-%1").arg(QCoreApplication::applicationPid());
+        auto *daemon = new Backend;
+        daemon->setDevicePath(board.path());
+        daemon->setPollInterval(50);
+        daemon->serve(name);
+        daemon->start();
+        QTRY_COMPARE_WITH_TIMEOUT(daemon->coolBlocker(), QString(), 3000);
+
+        Backend window;
+        window.setDevicePath(board.path());
+        window.setUseDaemon(true, name);
+        window.start();
+        QVERIFY(window.remote());
+        QTRY_COMPARE_WITH_TIMEOUT(window.state(), QStringLiteral("online"), 3000);
+        QTRY_COMPARE_WITH_TIMEOUT(window.coolBlocker(), QString(), 3000);
+        QCOMPARE(window.fwVersion(), daemon->fwVersion());
+
+        // Commands from the window run in the daemon, and the window sees the result.
+        window.startCooling(0);
+        QTRY_VERIFY_WITH_TIMEOUT(daemon->cooling(), 3000);
+        QTRY_VERIFY_WITH_TIMEOUT(window.cooling(), 3000);
+        QTRY_COMPARE_WITH_TIMEOUT(board.requestsFor(0x18).size(), 1, 3000);
+        window.stopCooling();
+        QTRY_VERIFY_WITH_TIMEOUT(!daemon->cooling(), 3000);
+        QTRY_VERIFY_WITH_TIMEOUT(!window.cooling(), 3000);
+
+        // The bar widget's menu reaches the daemon without a window.
+        QVERIFY(Backend::sendToDaemon("setCoolMode", {"power"}, name));
+        QTRY_COMPARE_WITH_TIMEOUT(daemon->coolMode(), QStringLiteral("power"), 3000);
+        QVERIFY(Backend::sendToDaemon("setCoolMode", {"off"}, name));
+        QTRY_VERIFY_WITH_TIMEOUT(!daemon->cooling(), 3000);
+
+        // Losing the daemon does not make the window grab the port at once.
+        delete daemon;
+        QTRY_VERIFY_WITH_TIMEOUT(!window.remote(), 3000);
+        QTest::qWait(1500);
+        QCOMPARE(window.state(), QStringLiteral("searching"));
+        QVERIFY(!Backend::sendToDaemon("setCoolMode", {"off"}, name));
+    }
+
     void coolingStopsByItself() {
         FakeBoard board;
         teachPowered(board);

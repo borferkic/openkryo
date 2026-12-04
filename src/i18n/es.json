@@ -189,5 +189,7 @@
   "Close to the tray": "Cerrar a la bandeja",
   "Minimize to the tray": "Minimizar a la bandeja",
   "Closing or minimizing the window hides it in the tray instead of quitting. Both turn the tray icon on.": "Al cerrar o minimizar la ventana, se esconde en la bandeja en vez de salir. Las dos activan el icono de la bandeja.",
-  "An icon in the bar with the cooling state and a quick menu. Quit from its menu or with Ctrl+Q.": "Un icono en la barra con el estado de la refrigeración y un menú rápido. Para salir, usa su menú o Ctrl+Q."
+  "An icon in the bar with the cooling state and a quick menu. Quit from its menu or with Ctrl+Q.": "Un icono en la barra con el estado de la refrigeración y un menú rápido. Para salir, usa su menú o Ctrl+Q.",
+  "In use by the OpenKryo service": "En uso por el servicio de OpenKryo",
+  "The background service already holds the board's port, so this window stays off it: two programs talking to the board at once make it reset in a loop.": "El servicio en segundo plano ya tiene el puerto de la placa, así que esta ventana no lo toca: dos programas hablando con la placa a la vez la hacen reiniciarse en bucle."
 }

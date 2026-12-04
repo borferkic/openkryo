@@ -1,6 +1,7 @@
 #pragma once
 
 #include <QFileSystemWatcher>
+#include <QJsonObject>
 #include <QObject>
 #include <QUrl>
 #include <QTimer>
@@ -8,6 +9,9 @@
 
 #include "cryoport.h"
 #include "eventlog.h"
+
+class QLocalServer;
+class QLocalSocket;
 
 // OpenKryo's state: what the Cryo Controller reports, and whether it is there.
 // Reads the board, and on request runs a short, time-limited cooling test of the TEC.
@@ -25,6 +29,8 @@ class Backend : public QObject {
     // been connected before the event, or negative when that isn't known.
     Q_PROPERTY(QVariantList events READ events NOTIFY eventsChanged)
     Q_PROPERTY(QString logPath READ logPath CONSTANT)
+    // True while this window shows the daemon's board instead of opening the port itself.
+    Q_PROPERTY(bool remote READ remote NOTIFY stateChanged)
 
     Q_PROPERTY(bool hasReadings READ hasReadings NOTIFY readingsChanged)
     Q_PROPERTY(double boardTemp READ boardTemp NOTIFY readingsChanged)
@@ -82,6 +88,17 @@ public:
     void setCoolLimit(int seconds) { m_coolLimit = seconds; }
     // Starts looking for the board, and keeps looking as it comes and goes.
     void start();
+
+    // Only one program may talk to the board: two at once make it reset in a loop. The daemon
+    // owns the port and serve()s its state on a local socket; a window with useDaemon set
+    // mirrors that state and forwards every command, and opens the port itself only when
+    // no daemon answers.
+    static QString daemonName() { return QStringLiteral("openkryo-daemon"); }
+    void serve(const QString &name = daemonName());
+    void setUseDaemon(bool use, const QString &name = daemonName()) { m_useDaemon = use; m_daemonName = name; }
+    bool remote() const { return m_remote; }
+    // For `openkryo --mode X`: hands one command to a running daemon. False when none answers.
+    static bool sendToDaemon(const QString &method, const QVariantList &args, const QString &name = daemonName());
 
     // Asks the board to hold the TEC at `target` degrees (sent as an offset from the dew
     // point) and turns it on; it turns itself off after the limit. Does nothing when blocked.
@@ -141,6 +158,21 @@ signals:
     void coolingChanged();
 
 private:
+    QJsonObject snapshot() const;
+    void applySnapshot(const QJsonObject &snapshot);
+    void broadcast(const QJsonObject &message);
+    void handleCall(const QJsonObject &call);
+    bool forward(const QString &method, const QVariantList &args = {});
+    bool tryDaemon();
+    void onDaemonLost();
+    QLocalServer *m_server = nullptr;
+    QLocalSocket *m_daemon = nullptr;
+    QByteArray m_daemonBuffer;
+    bool m_useDaemon = false;
+    bool m_remote = false;
+    QString m_daemonName;
+    qint64 m_daemonGraceUntil = 0; // after losing the daemon, wait for it before taking the port
+
     void connectToBoard();
     void pollBoard();
     void onReplied(quint8 op, bool ok, const QByteArray &data, const QString &error);

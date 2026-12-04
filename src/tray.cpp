@@ -55,7 +55,8 @@ Tray::Tray(Backend *backend, HostTemps *host, Options *options, QObject *parent)
 
 Tray::~Tray() {
     delete m_menu;
-    QFile::remove(statusPath()); // the bar widget reads a missing file as "OpenKryo isn't running"
+    if (m_wroteStatus)
+        QFile::remove(statusPath()); // the bar widget reads a missing file as "OpenKryo isn't running"
 }
 
 QString Tray::statusPath() {
@@ -65,6 +66,17 @@ QString Tray::statusPath() {
 // What the bar widget shows, rewritten atomically whenever it changes and every few seconds,
 // so a stale "updated" means OpenKryo is gone.
 void Tray::writeStatus() {
+    if (m_backend->remote())
+        return; // the daemon writes it
+    m_wroteStatus = true;
+    writeStatusFile(m_backend, m_host, m_lastStatus, m_lastStatusAt);
+}
+
+void Tray::writeStatusFile(const Backend *backend, const HostTemps *host, QByteArray &last, qint64 &lastAt) {
+    const Backend *m_backend = backend;
+    const HostTemps *m_host = host;
+    QByteArray &m_lastStatus = last;
+    qint64 &m_lastStatusAt = lastAt;
     const bool online = m_backend->state() == QStringLiteral("online");
     QJsonObject status{
         {"state", m_backend->state()},

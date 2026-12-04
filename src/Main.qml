@@ -83,13 +83,15 @@ ApplicationWindow {
         "connecting": qsTr("Connecting…"),
         "online": qsTr("Connected"),
         "silent": qsTr("Not answering"),
-        "denied": qsTr("No permission to open the port")
+        "denied": qsTr("No permission to open the port"),
+        "busy": qsTr("In use by the OpenKryo service")
     })
     readonly property var stateDetails: ({
         "searching": qsTr("Looking for the Cryo Controller. Plug in its USB cable; OpenKryo connects as soon as it appears."),
         "connecting": qsTr("The port is open; waiting for the board to answer."),
         "silent": qsTr("The port is open, but the board has stopped answering."),
-        "denied": qsTr("Install the udev rule that gives your user access to the board.")
+        "denied": qsTr("Install the udev rule that gives your user access to the board."),
+        "busy": qsTr("The background service already holds the board's port, so this window stays off it: two programs talking to the board at once make it reset in a loop.")
     })
     readonly property var flagLabels: ({
         "BoardInitCompleted": qsTr("Board initialized"),

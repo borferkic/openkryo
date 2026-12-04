@@ -189,5 +189,7 @@
   "Close to the tray": "Close to the tray",
   "Minimize to the tray": "Minimize to the tray",
   "Closing or minimizing the window hides it in the tray instead of quitting. Both turn the tray icon on.": "Closing or minimizing the window hides it in the tray instead of quitting. Both turn the tray icon on.",
-  "An icon in the bar with the cooling state and a quick menu. Quit from its menu or with Ctrl+Q.": "An icon in the bar with the cooling state and a quick menu. Quit from its menu or with Ctrl+Q."
+  "An icon in the bar with the cooling state and a quick menu. Quit from its menu or with Ctrl+Q.": "An icon in the bar with the cooling state and a quick menu. Quit from its menu or with Ctrl+Q.",
+  "In use by the OpenKryo service": "In use by the OpenKryo service",
+  "The background service already holds the board's port, so this window stays off it: two programs talking to the board at once make it reset in a loop.": "The background service already holds the board's port, so this window stays off it: two programs talking to the board at once make it reset in a loop."
 }
