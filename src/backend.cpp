@@ -102,16 +102,20 @@ QString Backend::coolBlocker() const {
 
 // The firmware holds the TEC at the dew point plus this offset, so an absolute target is
 // sent as its distance from the dew point measured now.
-double Backend::coolTarget() const {
-    if (m_coolMode == QLatin1String("quiet"))
+double Backend::targetFor(const QString &mode) const {
+    if (mode == QLatin1String("quiet"))
         return qMax(28.0, m_dewPoint + 2.0);
-    if (m_coolMode == QLatin1String("power"))
-        return m_dewPoint + 1.0;
-    if (m_coolMode == QLatin1String("insulated"))
-        return 18.0;
-    if (m_coolMode == QLatin1String("custom"))
+    if (mode == QLatin1String("power"))
+        return m_socketInsulated ? kPowerInsulated : m_dewPoint + 1.0;
+    if (mode == QLatin1String("insulated"))
+        return kInsulated;
+    if (mode == QLatin1String("custom"))
         return m_customTarget;
     return m_coolTarget;
+}
+
+double Backend::coolTarget() const {
+    return targetFor(m_coolMode);
 }
 
 void Backend::sendTarget() {
@@ -234,6 +238,11 @@ void Backend::setSocketInsulated(bool insulated) {
     // Taking the insulation back means the plates must not stay below the dew point.
     if (!insulated && m_cooling && m_coolMode == QLatin1String("insulated"))
         setCoolMode(QStringLiteral("power"));
+    // Power's target depends on the insulation, so it moves at once either way.
+    else if (m_cooling && m_coolMode == QLatin1String("power")) {
+        sendTarget();
+        m_log.record(QStringLiteral("cooling"), QStringLiteral("power, target %1 °C").arg(coolTarget(), 0, 'f', 1));
+    }
     emit coolingChanged();
 }
 

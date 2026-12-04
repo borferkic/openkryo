@@ -951,12 +951,24 @@ private slots:
         QCOMPARE(backend.coolMode(), QStringLiteral("power"));
         backend.setSocketInsulated(true);
         backend.setCoolMode("insulated");
-        QCOMPARE(backend.coolTarget(), 18.0);
-        QTRY_COMPARE_WITH_TIMEOUT(board.requestsFor(0x14).size(), 3, 3000);
-        QCOMPARE(board.requestsFor(0x14).last().mid(2, 4).toHex(), CryoProtocol::floatPayload(-7.0f).toHex());
-        // Unticking the insulation pulls it back above the dew point.
+        QCOMPARE(backend.coolTarget(), 15.0);
+        QTRY_COMPARE_WITH_TIMEOUT(board.requestsFor(0x14).size(), 4, 3000); // ticking it moved power's target first
+        QCOMPARE(board.requestsFor(0x14).last().mid(2, 4).toHex(), CryoProtocol::floatPayload(-10.0f).toHex());
+        // With the insulation, power holds 23 °C instead of following the dew point.
+        backend.setCoolMode("power");
+        QCOMPARE(backend.coolTarget(), 23.0);
+        QTRY_COMPARE_WITH_TIMEOUT(board.requestsFor(0x14).last().mid(2, 4).toHex(), CryoProtocol::floatPayload(-2.0f).toHex(), 3000);
+        // Unticking the insulation pulls power back above the dew point at once.
         backend.setSocketInsulated(false);
         QCOMPARE(backend.coolMode(), QStringLiteral("power"));
+        QCOMPARE(backend.coolTarget(), 26.0);
+        QTRY_COMPARE_WITH_TIMEOUT(board.requestsFor(0x14).last().mid(2, 4).toHex(), CryoProtocol::floatPayload(1.0f).toHex(), 3000);
+        // And out of the insulated mode too.
+        backend.setSocketInsulated(true);
+        backend.setCoolMode("insulated");
+        backend.setSocketInsulated(false);
+        QCOMPARE(backend.coolMode(), QStringLiteral("power"));
+        QCOMPARE(backend.coolTarget(), 26.0);
 
         // A humid day: dew point 27 °C makes Quiet go to 29 °C rather than condense at 28.
         backend.setCoolMode("quiet");

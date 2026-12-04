@@ -191,8 +191,9 @@ void Tray::refresh() {
     const QStringList texts = {
         tr("Off"),
         tr("Quiet · %1").arg(degrees(qMax(28.0, dew + 2))),
-        tr("Power · %1").arg(degrees(dew + 1)),
-        m_backend->socketInsulated() ? tr("Insulated power · 18°") : tr("Insulated power · 18° (socket not insulated)"),
+        tr("Power · %1").arg(degrees(m_backend->targetFor("power"))),
+        m_backend->socketInsulated() ? tr("Insulated power · %1").arg(degrees(Backend::kInsulated))
+                                     : tr("Insulated power · %1 (socket not insulated)").arg(degrees(Backend::kInsulated)),
         tr("Custom · %1").arg(degrees(m_backend->customTarget()))};
     for (int i = 0; i < m_modeActions.size(); ++i) {
         QAction *action = m_modeActions[i];

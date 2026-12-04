@@ -110,7 +110,8 @@ public:
     Q_INVOKABLE void startCooling(double target = 0.0, bool timed = true);
     Q_INVOKABLE void stopCooling(const QString &reason = QStringLiteral("user"));
     // Daily modes. quiet: 28 °C but never closer than 2 °C to the dew point; power: 1 °C above
-    // the dew point; insulated: 18 °C regardless (needs socketInsulated); custom: customTarget;
+    // the dew point, or kPowerInsulated with the socket insulated; insulated: kInsulated
+    // regardless (needs socketInsulated); custom: customTarget;
     // off: TEC off.
     Q_INVOKABLE void setCoolMode(const QString &mode);
     // Clamped to 30-100 %, and to at least 40 % while the TEC is on: the radiator carries
@@ -156,6 +157,10 @@ public:
     // Clamped to kCustomMin-kCustomMax; moves the target at once while the custom mode runs.
     void setCustomTarget(double celsius);
     static constexpr double kCustomMin = 0.0, kCustomMax = 40.0;
+    // With the socket insulated the modes step 28 → 23 → 15 °C.
+    static constexpr double kPowerInsulated = 23.0, kInsulated = 15.0;
+    // The temperature a daily mode holds right now, for the window and the tray to show.
+    Q_INVOKABLE double targetFor(const QString &mode) const;
     QString coolBlocker() const;
     QString coolStopReason() const { return m_coolStopReason; }
 

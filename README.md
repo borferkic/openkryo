@@ -17,7 +17,7 @@
 
 **A Linux app for the Cooler Master ML360 Sub-Zero / Intel Cryo Cooling controller: it watches the board and the PC's temperatures, runs the TEC in cooling modes that follow the dew point, and controls the fans and the pump, without Windows or the Intel Cryo app.**
 
-Latest release: `1.0.7`.
+Latest release: `1.0.8`.
 
 <div align="center">
   <img alt="Overview with live readings from the Cryo board" src="docs/images/overview.png" width="520" />
@@ -36,7 +36,7 @@ Latest release: `1.0.7`.
   - `Off`: the pump and fans cool like an ordinary liquid cooler.
   - `Quiet`: 28 °C, or 2 °C over the dew point on humid days.
   - `Power`: 1 °C over the dew point.
-  - `Insulated power`: 18 °C, below the dew point, available only after ticking `Socket insulated`.
+  - `Insulated power`: 15 °C; with it ticked, `Power` holds 23 °C, below the dew point, available only after ticking `Socket insulated`.
   - The modes follow the dew point on their own; switching modes keeps the TEC on and only moves its target.
 - **Fans and pump**
   - Speed sliders and a `Maximum` button.
@@ -178,21 +178,21 @@ If you like OpenKryo and find it useful, you can support its development through
 
 ## Español
 
-**Una app de Linux para el controlador Cooler Master ML360 Sub-Zero / Intel Cryo Cooling: vigila la placa y las temperaturas del PC, hace funcionar el TEC en modos de refrigeración que siguen el punto de rocío y controla los ventiladores y la bomba, sin Windows ni la app Intel Cryo.**
+**Una app de Linux para el controlador Cooler Master ML360 Sub-Zero / Intel Cryo Cooling: vigila la placa y las temperaturas del PC, hace funcionar el TEC en modos de refrigeración que siguen el punto de condensación y controla los ventiladores y la bomba, sin Windows ni la app Intel Cryo.**
 
-Última versión: `1.0.7`.
+Última versión: `1.0.8`.
 
 ### Funcionalidades
 
 - **Lecturas**
-  - Temperaturas de la CPU y la placa base desde Linux, y de la propia placa Cryo: temperatura, humedad, punto de rocío, temperatura del TEC y velocidad de ventiladores y bomba.
-  - Lo lejos que está la placa fría del punto de rocío, en verde, naranja o rojo.
+  - Temperaturas de la CPU y la placa base desde Linux, y de la propia placa Cryo: temperatura, humedad, punto de condensación, temperatura del TEC y velocidad de ventiladores y bomba.
+  - Lo lejos que está la placa fría del punto de condensación, en verde, naranja o rojo.
 - **Modos de refrigeración**
   - `Apagado`: la bomba y los ventiladores enfrían como una refrigeración líquida normal.
-  - `Tranquilo`: 28 °C, o 2 °C sobre el punto de rocío en días húmedos.
-  - `Power`: 1 °C sobre el punto de rocío.
-  - `Power aislado`: 18 °C, bajo el punto de rocío, disponible solo al marcar `Socket aislado`.
-  - Los modos siguen el punto de rocío solos; cambiar de modo mantiene el TEC encendido y solo mueve el objetivo.
+  - `Tranquilo`: 28 °C, o 2 °C sobre el punto de condensación en días húmedos.
+  - `Power`: 1 °C sobre el punto de condensación.
+  - `Power aislado`: 15 °C; con la casilla marcada, `Power` mantiene 23 °C, bajo el punto de condensación, disponible solo al marcar `Socket aislado`.
+  - Los modos siguen el punto de condensación solos; cambiar de modo mantiene el TEC encendido y solo mueve el objetivo.
 - **Ventiladores y bomba**
   - Deslizadores de velocidad y un botón `Máximo`.
   - Con el TEC encendido, los ventiladores no bajan del 40 % ni la bomba del 80 %.
@@ -206,7 +206,7 @@ If you like OpenKryo and find it useful, you can support its development through
 - **Integración con el escritorio**
   - Widget para la barra de Omarchy: el símbolo del modo (luna, rayo, copo) y la temperatura del TEC; clic izquierdo abre OpenKryo y clic derecho elige el modo.
   - Icono en la bandeja con un menú rápido: modos, ventiladores y bomba al máximo, `Apagar TEC ahora`, `Reiniciar placa Cryo…` y `Salir de OpenKryo…` con confirmación.
-  - `Iniciar con el sistema`, `Cerrar a la bandeja`, `Minimizar a la bandeja` y avisos de escritorio (placa desconectada, bajo el punto de rocío, CPU por encima de 90 °C).
+  - `Iniciar con el sistema`, `Cerrar a la bandeja`, `Minimizar a la bandeja` y avisos de escritorio (placa desconectada, bajo el punto de condensación, CPU por encima de 90 °C).
   - `Buscar actualizaciones` en las etiquetas de este repositorio.
   - Instancia única: abrirla otra vez muestra la ventana que ya está abierta.
   - Inglés, español y danés, siguiendo en vivo el idioma y el tema de Omarchy.
@@ -231,8 +231,8 @@ If you like OpenKryo and find it useful, you can support its development through
 4. Elige un modo de refrigeración en `Resumen`, o con clic derecho en el widget de la barra.
 
 > [!IMPORTANT]
-> Nunca enciendas el TEC sin que el circuito de líquido esté circulando. Por debajo del punto de rocío la placa fría
-> condensa: `Power aislado` y las pruebas por debajo del rocío son solo para un socket aislado o un bloque fuera del PC.
+> Nunca enciendas el TEC sin que el circuito de líquido esté circulando. Por debajo del punto de condensación la placa fría
+> condensa: `Power aislado` y las pruebas por debajo del punto de condensación son solo para un socket aislado o un bloque fuera del PC.
 
 > [!NOTE]
 > Desarrollado con una placa ML360 Sub-Zero (hardware 2, firmware 28-A1-00-00). La lectura de la placa, el reinicio y

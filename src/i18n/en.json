@@ -108,7 +108,6 @@
   "Power": "Power",
   "As cold as it can go without condensing: 1 °C over the dew point.": "As cold as it can go without condensing: 1 °C over the dew point.",
   "Insulated power": "Insulated power",
-  "18 °C": "18 °C",
   "Below the dew point. Only with the socket insulated.": "Below the dew point. Only with the socket insulated.",
   "Tick \"Socket insulated\" below to enable it.": "Tick \"Socket insulated\" below to enable it.",
   "Socket insulated": "Socket insulated",
@@ -169,8 +168,8 @@
   "Cryo board disconnected": "Cryo board disconnected",
   "Desktop notices": "Desktop notices",
   "Fans at maximum": "Fans at maximum",
-  "Insulated power · 18°": "Insulated power · 18°",
-  "Insulated power · 18° (socket not insulated)": "Insulated power · 18° (socket not insulated)",
+  "Insulated power · %1": "Insulated power · %1",
+  "Insulated power · %1 (socket not insulated)": "Insulated power · %1 (socket not insulated)",
   "OpenKryo lost the board. Cooling is off until it is back.": "OpenKryo lost the board. Cooling is off until it is back.",
   "Options…": "Options…",
   "Power · %1": "Power · %1",
@@ -197,5 +196,6 @@
   "The temperature you choose below, held until you stop it.": "The temperature you choose below, held until you stop it.",
   "Custom temperature": "Custom temperature",
   "%1 °C is below the dew point (%2 °C): the block and the socket will condense unless they are insulated.": "%1 °C is below the dew point (%2 °C): the block and the socket will condense unless they are insulated.",
-  "Custom · %1": "Custom · %1"
+  "Custom · %1": "Custom · %1",
+  "23 °C with the socket insulated, below the dew point on humid days.": "23 °C with the socket insulated, below the dew point on humid days."
 }

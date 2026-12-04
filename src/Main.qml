@@ -797,14 +797,16 @@ ApplicationWindow {
                                         mode: "power"
                                         icon: "power"
                                         title: qsTr("Power")
-                                        target: win.reading(backend.hasReadings, qsTr("%1 °C").arg(win.number(backend.dewPoint + 1, 1)))
-                                        detail: qsTr("As cold as it can go without condensing: 1 °C over the dew point.")
+                                        target: backend.socketInsulated ? qsTr("%1 °C").arg(win.number(backend.targetFor("power"), 0))
+                                                                        : win.reading(backend.hasReadings, qsTr("%1 °C").arg(win.number(backend.dewPoint + 1, 1)))
+                                        detail: backend.socketInsulated ? qsTr("23 °C with the socket insulated, below the dew point on humid days.")
+                                                                         : qsTr("As cold as it can go without condensing: 1 °C over the dew point.")
                                     }
                                     ModeCard {
                                         mode: "insulated"
                                         icon: "shield"
                                         title: qsTr("Insulated power")
-                                        target: qsTr("18 °C")
+                                        target: qsTr("%1 °C").arg(win.number(backend.targetFor("insulated"), 0))
                                         locked: !backend.socketInsulated
                                         detail: backend.socketInsulated ? qsTr("Below the dew point. Only with the socket insulated.")
                                                                          : qsTr("Tick \"Socket insulated\" below to enable it.")
