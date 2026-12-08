@@ -17,7 +17,7 @@
 
 **A Linux app for the Cooler Master ML360 Sub-Zero / Intel Cryo Cooling controller: it watches the board and the PC's temperatures, runs the TEC in cooling modes that follow the dew point, and controls the fans and the pump, without Windows or the Intel Cryo app.**
 
-Latest release: `1.1.1`.
+Latest release: `1.1.2`.
 
 <div align="center">
   <img alt="Overview with live readings from the Cryo board" src="docs/images/overview.png" width="520" />
@@ -36,7 +36,7 @@ Latest release: `1.1.1`.
   - `Off`: the pump and fans cool like an ordinary liquid cooler.
   - `Quiet`: 28 °C, or 2 °C over the dew point on humid days.
   - `Power`: 1 °C over the dew point.
-  - `Insulated power`: 15 °C; with it ticked, `Power` holds 23 °C, below the dew point, available only after ticking `Socket insulated`.
+  - `Kryo`: 15 °C; with it ticked, `Power` holds 23 °C, below the dew point, available only after ticking `Socket insulated`.
   - The modes follow the dew point on their own; switching modes keeps the TEC on and only moves its target.
 - **Fans and pump**
   - Speed sliders and a `Maximum` button.
@@ -77,7 +77,7 @@ Latest release: `1.1.1`.
 
 > [!IMPORTANT]
 > Never turn the TEC on without the coolant loop running. Below the dew point the cold plate condenses:
-> `Insulated power` and bench tests below the dew point are only for an insulated socket or a block outside the PC.
+> `Kryo` and bench tests below the dew point are only for an insulated socket or a block outside the PC.
 
 > [!NOTE]
 > Developed on one ML360 Sub-Zero board (hardware 2, firmware 28-A1-00-00). Reading the board, the reset and
@@ -180,7 +180,7 @@ If you like OpenKryo and find it useful, you can support its development through
 
 **Una app de Linux para el controlador Cooler Master ML360 Sub-Zero / Intel Cryo Cooling: vigila la placa y las temperaturas del PC, hace funcionar el TEC en modos de refrigeración que siguen el punto de condensación y controla los ventiladores y la bomba, sin Windows ni la app Intel Cryo.**
 
-Última versión: `1.1.1`.
+Última versión: `1.1.2`.
 
 ### Funcionalidades
 
@@ -191,7 +191,7 @@ If you like OpenKryo and find it useful, you can support its development through
   - `Apagado`: la bomba y los ventiladores enfrían como una refrigeración líquida normal.
   - `Tranquilo`: 28 °C, o 2 °C sobre el punto de condensación en días húmedos.
   - `Power`: 1 °C sobre el punto de condensación.
-  - `Power aislado`: 15 °C; con la casilla marcada, `Power` mantiene 23 °C, bajo el punto de condensación, disponible solo al marcar `Socket aislado`.
+  - `Kryo`: 15 °C; con la casilla marcada, `Power` mantiene 23 °C, bajo el punto de condensación, disponible solo al marcar `Socket aislado`.
   - Los modos siguen el punto de condensación solos; cambiar de modo mantiene el TEC encendido y solo mueve el objetivo.
 - **Ventiladores y bomba**
   - Deslizadores de velocidad y un botón `Máximo`.
@@ -232,7 +232,7 @@ If you like OpenKryo and find it useful, you can support its development through
 
 > [!IMPORTANT]
 > Nunca enciendas el TEC sin que el circuito de líquido esté circulando. Por debajo del punto de condensación la placa fría
-> condensa: `Power aislado` y las pruebas por debajo del punto de condensación son solo para un socket aislado o un bloque fuera del PC.
+> condensa: `Kryo` y las pruebas por debajo del punto de condensación son solo para un socket aislado o un bloque fuera del PC.
 
 > [!NOTE]
 > Desarrollado con una placa ML360 Sub-Zero (hardware 2, firmware 28-A1-00-00). La lectura de la placa, el reinicio y

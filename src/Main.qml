@@ -195,7 +195,7 @@ ApplicationWindow {
             else if (backend.coolMode === "power")
                 line = qsTr("Power: holding the plates at %1 °C, just above the dew point").arg(at)
             else if (backend.coolMode === "insulated")
-                line = qsTr("Insulated power: holding the plates at %1 °C").arg(at)
+                line = qsTr("Kryo: holding the plates at %1 °C").arg(at)
             else if (backend.coolMode === "custom")
                 line = qsTr("Custom: holding the plates at %1 °C").arg(at)
             else
@@ -811,7 +811,7 @@ ApplicationWindow {
                                     ModeCard {
                                         mode: "insulated"
                                         icon: "shield"
-                                        title: qsTr("Insulated power")
+                                        title: qsTr("Kryo")
                                         target: qsTr("%1 °C").arg(win.number(backend.targetFor("insulated"), 0))
                                         locked: !backend.socketInsulated
                                         detail: backend.socketInsulated ? qsTr("Below the dew point. Only with the socket insulated.")
