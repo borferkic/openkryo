@@ -14,6 +14,21 @@ Options::Options(QObject *parent) : QObject(parent) {
     m_notices = QSettings().value("notices", true).toBool();
     m_closeToTray = QSettings().value("closeToTray", true).toBool();
     m_minimizeToTray = QSettings().value("minimizeToTray", false).toBool();
+    m_startupMode = savedStartupMode();
+}
+
+QString Options::savedStartupMode() {
+    static const QStringList modes = {"off", "quiet", "power", "insulated", "custom"};
+    const QString mode = QSettings().value("startupMode", "off").toString();
+    return modes.contains(mode) ? mode : QStringLiteral("off");
+}
+
+void Options::setStartupMode(const QString &mode) {
+    if (mode == m_startupMode)
+        return;
+    m_startupMode = mode;
+    QSettings().setValue("startupMode", mode);
+    emit startupModeChanged();
 }
 
 void Options::setCloseToTray(bool on) {

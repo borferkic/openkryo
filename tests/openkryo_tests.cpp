@@ -801,6 +801,52 @@ private slots:
         QCOMPARE(backend.coolStopReason(), QStringLiteral("user"));
     }
 
+    void theStartupModeWaitsForTheBoardAndIsSetOnce() {
+        FakeBoard board;
+        teach(board); // no 12 V yet: the mode must wait
+        Backend backend;
+        backend.setDevicePath(board.path());
+        backend.setPollInterval(50);
+        backend.setStartupMode("quiet");
+        backend.start();
+        QTRY_COMPARE_WITH_TIMEOUT(backend.coolBlocker(), QStringLiteral("power"), 3000);
+        QVERIFY(!backend.cooling());
+        teachPowered(board);
+        QTRY_VERIFY_WITH_TIMEOUT(backend.cooling(), 3000);
+        QCOMPARE(backend.coolMode(), QStringLiteral("quiet"));
+        backend.stopCooling();
+        QTest::qWait(300); // more readings arrive; it must not start again
+        QVERIFY(!backend.cooling());
+    }
+
+    void stoppingBeforeTheBoardIsReadyDropsTheStartupMode() {
+        FakeBoard board;
+        teach(board);
+        Backend backend;
+        backend.setDevicePath(board.path());
+        backend.setPollInterval(50);
+        backend.setStartupMode("power");
+        backend.start();
+        QTRY_COMPARE_WITH_TIMEOUT(backend.coolBlocker(), QStringLiteral("power"), 3000);
+        backend.stopCooling();
+        teachPowered(board);
+        QTRY_COMPARE_WITH_TIMEOUT(backend.coolBlocker(), QString(), 3000);
+        QTest::qWait(300);
+        QVERIFY(!backend.cooling());
+    }
+
+    void theStartupModeIsRemembered() {
+        {
+            Options options;
+            QCOMPARE(options.startupMode(), QStringLiteral("off"));
+            options.setStartupMode("custom");
+        }
+        QCOMPARE(Options::savedStartupMode(), QStringLiteral("custom"));
+        QSettings().setValue("startupMode", "nonsense");
+        QCOMPARE(Options::savedStartupMode(), QStringLiteral("off"));
+        QSettings().remove("startupMode");
+    }
+
     void aWindowMirrorsTheDaemonAndNeverOpensThePort() {
         FakeBoard board;
         teachPowered(board);

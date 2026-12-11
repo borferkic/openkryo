@@ -17,7 +17,7 @@
 
 **A Linux app for the Cooler Master ML360 Sub-Zero / Intel Cryo Cooling controller: it watches the board and the PC's temperatures, runs the TEC in cooling modes that follow the dew point, and controls the fans and the pump, without Windows or the Intel Cryo app.**
 
-Latest release: `1.1.2`.
+Latest release: `1.2.0`.
 
 <div align="center">
   <img alt="Overview with live readings from the Cryo board" src="docs/images/overview.png" width="520" />
@@ -52,6 +52,7 @@ Latest release: `1.1.2`.
   - Omarchy bar widget: the mode's symbol (moon, bolt, snowflake) and the TEC temperature; left click opens OpenKryo, right click picks a cooling mode.
   - Tray icon with a quick menu: modes, fans and pump at maximum, `Turn the TEC off now`, `Restart the Cryo board…`, and `Quit OpenKryo…` with a confirmation.
   - `Start with the system`, `Close to the tray`, `Minimize to the tray` and desktop notices (board disconnected, below the dew point, CPU over 90 °C).
+  - `Mode when the system starts`: the service sets that mode (Quiet, Power, Kryo or Custom) as soon as the board is ready after boot, with or without the window.
   - `Check for updates` against this repository's tags.
   - Single instance: opening it again shows the window already open.
   - English, Spanish and Danish, following Omarchy's language and theme live.
@@ -180,7 +181,7 @@ If you like OpenKryo and find it useful, you can support its development through
 
 **Una app de Linux para el controlador Cooler Master ML360 Sub-Zero / Intel Cryo Cooling: vigila la placa y las temperaturas del PC, hace funcionar el TEC en modos de refrigeración que siguen el punto de condensación y controla los ventiladores y la bomba, sin Windows ni la app Intel Cryo.**
 
-Última versión: `1.1.2`.
+Última versión: `1.2.0`.
 
 ### Funcionalidades
 
@@ -207,6 +208,7 @@ If you like OpenKryo and find it useful, you can support its development through
   - Widget para la barra de Omarchy: el símbolo del modo (luna, rayo, copo) y la temperatura del TEC; clic izquierdo abre OpenKryo y clic derecho elige el modo.
   - Icono en la bandeja con un menú rápido: modos, ventiladores y bomba al máximo, `Apagar TEC ahora`, `Reiniciar placa Cryo…` y `Salir de OpenKryo…` con confirmación.
   - `Iniciar con el sistema`, `Cerrar a la bandeja`, `Minimizar a la bandeja` y avisos de escritorio (placa desconectada, bajo el punto de condensación, CPU por encima de 90 °C).
+  - `Modo al iniciar el sistema`: el servicio pone ese modo (Tranquilo, Power, Kryo o Personalizado) en cuanto la placa está lista tras el arranque, con o sin la ventana.
   - `Buscar actualizaciones` en las etiquetas de este repositorio.
   - Instancia única: abrirla otra vez muestra la ventana que ya está abierta.
   - Inglés, español y danés, siguiendo en vivo el idioma y el tema de Omarchy.

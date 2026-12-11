@@ -114,6 +114,9 @@ public:
     // regardless (needs socketInsulated); custom: customTarget;
     // off: TEC off.
     Q_INVOKABLE void setCoolMode(const QString &mode);
+    // The daemon's mode for when the system starts: set once, as soon as the board can cool.
+    // Dropped if a mode is chosen or cooling is stopped before then. "off" or empty: nothing.
+    void setStartupMode(const QString &mode) { m_startupMode = mode == QLatin1String("off") ? QString() : mode; }
     // Clamped to 30-100 %, and to at least 40 % while the TEC is on: the radiator carries
     // the Peltier's heat away.
     Q_INVOKABLE void setFanPwm(int percent);
@@ -234,4 +237,5 @@ private:
     double m_sentDewPoint = 0; // the dew point the last offset was worked out from
     void sendTarget();
     QString m_coolStopReason;
+    QString m_startupMode;
 };

@@ -203,5 +203,7 @@
   "The update failed:": "Opdateringen mislykkedes:",
   "Clear log…": "Ryd log…",
   "Clear the log?": "Ryd loggen?",
-  "Every connection event is deleted, also from the file the service keeps. Export it first if you want a copy.": "Alle forbindelseshændelser slettes, også fra filen, som tjenesten gemmer. Eksportér den først, hvis du vil have en kopi."
+  "Every connection event is deleted, also from the file the service keeps. Export it first if you want a copy.": "Alle forbindelseshændelser slettes, også fra filen, som tjenesten gemmer. Eksportér den først, hvis du vil have en kopi.",
+  "Mode when the system starts": "Tilstand når systemet starter",
+  "The service sets this mode as soon as the board is ready after the computer starts. It does not depend on the window.": "Tjenesten sætter denne tilstand, så snart kortet er klar efter computeren starter. Det afhænger ikke af vinduet."
 }

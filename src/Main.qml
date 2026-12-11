@@ -1285,6 +1285,37 @@ ApplicationWindow {
                                     wrapMode: Text.Wrap
                                     color: win.dimColor
                                 }
+                                RowLayout {
+                                    Layout.fillWidth: true
+                                    spacing: 12
+                                    Label {
+                                        text: qsTr("Mode when the system starts")
+                                    }
+                                    ComboBox {
+                                        id: startupMode
+                                        objectName: "startupMode"
+                                        Layout.preferredWidth: 200
+                                        Material.roundedScale: theme.radius
+                                        textRole: "text"
+                                        valueRole: "value"
+                                        // Kryo is offered only with the socket insulated, as on the Cooling page.
+                                        model: [
+                                            { value: "off", text: qsTr("Off") },
+                                            { value: "quiet", text: qsTr("Quiet") },
+                                            { value: "power", text: qsTr("Power") },
+                                            { value: "insulated", text: qsTr("Kryo") },
+                                            { value: "custom", text: qsTr("Custom") }
+                                        ].filter(m => m.value !== "insulated" || backend.socketInsulated || options.startupMode === "insulated")
+                                        currentIndex: Math.max(0, indexOfValue(options.startupMode))
+                                        onActivated: options.startupMode = currentValue
+                                    }
+                                }
+                                Label {
+                                    Layout.fillWidth: true
+                                    text: qsTr("The service sets this mode as soon as the board is ready after the computer starts. It does not depend on the window.")
+                                    wrapMode: Text.Wrap
+                                    color: win.dimColor
+                                }
                                 Switch {
                                     objectName: "tray"
                                     text: qsTr("Icon in the tray")

@@ -9,6 +9,8 @@ class Options : public QObject {
     Q_PROPERTY(bool autostart READ autostart WRITE setAutostart NOTIFY autostartChanged)
     Q_PROPERTY(bool tray READ tray WRITE setTray NOTIFY trayChanged)
     Q_PROPERTY(bool notices READ notices WRITE setNotices NOTIFY noticesChanged)
+    // The mode the daemon sets when the system starts: off, quiet, power, insulated or custom.
+    Q_PROPERTY(QString startupMode READ startupMode WRITE setStartupMode NOTIFY startupModeChanged)
     // Closing or minimizing the window hides it in the tray instead (both turn the tray icon on).
     Q_PROPERTY(bool closeToTray READ closeToTray WRITE setCloseToTray NOTIFY trayChanged)
     Q_PROPERTY(bool minimizeToTray READ minimizeToTray WRITE setMinimizeToTray NOTIFY trayChanged)
@@ -29,6 +31,10 @@ public:
     void setMinimizeToTray(bool on);
     bool notices() const { return m_notices; }
     void setNotices(bool on);
+    QString startupMode() const { return m_startupMode; }
+    void setStartupMode(const QString &mode);
+    // Read by the daemon when it starts.
+    static QString savedStartupMode();
 
     QString updateStatus() const { return m_updateStatus; }
     QString latestVersion() const { return m_latestVersion; }
@@ -47,6 +53,7 @@ signals:
     void autostartChanged();
     void trayChanged();
     void noticesChanged();
+    void startupModeChanged();
     void updateChanged();
 
 private:
@@ -54,6 +61,7 @@ private:
     bool m_notices = true;
     bool m_closeToTray = true;
     bool m_minimizeToTray = false;
+    QString m_startupMode;
     QString m_updateStatus;
     QString m_latestVersion;
     QString m_updateLog; // the end of the build's output when it fails

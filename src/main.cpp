@@ -60,7 +60,7 @@ int main(int argc, char *argv[]) {
     QApplication app(argc, argv);
     app.setApplicationName("openkryo");
     app.setOrganizationName("openkryo");
-    app.setApplicationVersion("1.1.2");
+    app.setApplicationVersion("1.2.0");
 
     // Matches the window to openkryo.desktop, so the compositor (Wayland app_id)
     // and the launcher pick up the installed icon. The compiled-in copy covers
@@ -75,6 +75,8 @@ int main(int argc, char *argv[]) {
             qInfo().noquote() << "state:" << backend.state() << backend.devicePath() << backend.error();
         });
         backend.setPersistLog(true);
+        // The mode chosen in Options for when the system starts.
+        backend.setStartupMode(Options::savedStartupMode());
         // The port's one owner: windows and the bar widget's menu talk to the board through it.
         backend.serve();
         // The bar widget reads this; refreshed on every change and every few seconds so a stale

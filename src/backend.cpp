@@ -5,6 +5,8 @@
 #include <QFile>
 #include <QFileInfo>
 #include <QSettings>
+
+#include <utility>
 #include <QJsonArray>
 #include <QJsonDocument>
 #include <QLocalServer>
@@ -53,6 +55,13 @@ Backend::Backend(QObject *parent) : QObject(parent), m_port(this), m_log(this), 
     connect(&m_log, &EventLog::changed, this, &Backend::eventsChanged);
     m_socketInsulated = QSettings().value(QStringLiteral("socketInsulated"), false).toBool();
     m_customTarget = qBound(kCustomMin, QSettings().value(QStringLiteral("customTarget"), m_customTarget).toDouble(), kCustomMax);
+    connect(this, &Backend::readingsChanged, this, [this] {
+        if (m_startupMode.isEmpty() || !coolBlocker().isEmpty())
+            return;
+        const QString mode = std::exchange(m_startupMode, QString());
+        if (!m_cooling)
+            setCoolMode(mode);
+    });
     m_coolTick.setInterval(1000);
     connect(&m_coolTick, &QTimer::timeout, this, [this] {
         if (m_coolTimed && --m_coolRemaining <= 0)
@@ -251,6 +260,7 @@ void Backend::setSocketInsulated(bool insulated) {
 void Backend::stopCooling(const QString &reason) {
     if (forward(QStringLiteral("stopCooling"), {reason}))
         return;
+    m_startupMode.clear();
     // Sent even when we think it's off: turning the TEC off must never be skipped.
     if (m_port.isOpen())
         m_port.request(CryoProtocol::TecDisable, QByteArray("\x01\x00\x00\x00", 4));

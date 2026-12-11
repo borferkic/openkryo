@@ -203,5 +203,7 @@
   "The update failed:": "La actualización falló:",
   "Clear log…": "Limpiar registro…",
   "Clear the log?": "¿Limpiar el registro?",
-  "Every connection event is deleted, also from the file the service keeps. Export it first if you want a copy.": "Se borran todos los eventos de conexión, también del archivo que guarda el servicio. Expórtalo antes si quieres una copia."
+  "Every connection event is deleted, also from the file the service keeps. Export it first if you want a copy.": "Se borran todos los eventos de conexión, también del archivo que guarda el servicio. Expórtalo antes si quieres una copia.",
+  "Mode when the system starts": "Modo al iniciar el sistema",
+  "The service sets this mode as soon as the board is ready after the computer starts. It does not depend on the window.": "El servicio pone este modo en cuanto la placa está lista tras encender el equipo. No depende de la ventana."
 }

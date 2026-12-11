@@ -203,5 +203,7 @@
   "The update failed:": "The update failed:",
   "Clear log…": "Clear log…",
   "Clear the log?": "Clear the log?",
-  "Every connection event is deleted, also from the file the service keeps. Export it first if you want a copy.": "Every connection event is deleted, also from the file the service keeps. Export it first if you want a copy."
+  "Every connection event is deleted, also from the file the service keeps. Export it first if you want a copy.": "Every connection event is deleted, also from the file the service keeps. Export it first if you want a copy.",
+  "Mode when the system starts": "Mode when the system starts",
+  "The service sets this mode as soon as the board is ready after the computer starts. It does not depend on the window.": "The service sets this mode as soon as the board is ready after the computer starts. It does not depend on the window."
 }
