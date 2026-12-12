@@ -60,7 +60,11 @@ Tray::~Tray() {
 }
 
 QString Tray::statusPath() {
+#ifdef Q_OS_WIN
+    return QStandardPaths::writableLocation(QStandardPaths::TempLocation) + "/openkryo/status.json";
+#else
     return QStandardPaths::writableLocation(QStandardPaths::RuntimeLocation) + "/openkryo/status.json";
+#endif
 }
 
 // What the bar widget shows, rewritten atomically whenever it changes and every few seconds,
@@ -267,5 +271,10 @@ void Tray::notice(const QString &key, bool condition, const QString &title, cons
     if (m_noticed.contains(key))
         return;
     m_noticed << key;
+#ifdef Q_OS_WIN
+    if (m_icon)
+        m_icon->showMessage(title, body, QSystemTrayIcon::Warning);
+#else
     QProcess::startDetached(QStringLiteral("notify-send"), {"-a", "OpenKryo", "-i", "openkryo", title, body});
+#endif
 }

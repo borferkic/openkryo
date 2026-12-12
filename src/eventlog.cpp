@@ -23,6 +23,10 @@ EventLog::EventLog(QObject *parent) : QObject(parent), m_path(defaultPath()) {}
 
 QString EventLog::defaultPath() {
     QString base = qEnvironmentVariable("XDG_STATE_HOME");
+#ifdef Q_OS_WIN
+    if (base.isEmpty())
+        return QStandardPaths::writableLocation(QStandardPaths::AppLocalDataLocation) + QStringLiteral("/events.log");
+#endif
     if (base.isEmpty())
         base = QDir::homePath() + QStringLiteral("/.local/state");
     return base + QStringLiteral("/openkryo/events.log");

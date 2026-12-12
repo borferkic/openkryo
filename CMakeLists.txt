@@ -9,7 +9,13 @@ if(NOT CMAKE_BUILD_TYPE)
   set(CMAKE_BUILD_TYPE Release)
 endif()
 
-find_package(Qt6 REQUIRED COMPONENTS Core Gui Network Qml Quick QuickControls2 DBus Widgets Svg Test)
+find_package(Qt6 REQUIRED COMPONENTS Core Gui Network Qml Quick QuickControls2 Widgets Svg Test)
+if(WIN32)
+  # Windows talks to the board's COM port through Qt Serial Port.
+  find_package(Qt6 REQUIRED COMPONENTS SerialPort)
+else()
+  find_package(Qt6 REQUIRED COMPONENTS DBus)
+endif()
 
 # Everything but main.cpp, shared by the app and the tests, so each source
 # compiles once and a new file in src/ needs no line here.
@@ -18,11 +24,24 @@ list(REMOVE_ITEM openkryo_sources ${CMAKE_SOURCE_DIR}/src/main.cpp)
 add_library(openkryo_core STATIC ${openkryo_sources})
 target_include_directories(openkryo_core PUBLIC src)
 target_link_libraries(openkryo_core PUBLIC
-  Qt6::Core Qt6::Gui Qt6::Network Qt6::Qml Qt6::Quick Qt6::QuickControls2 Qt6::DBus Qt6::Widgets Qt6::Svg)
-target_compile_options(openkryo_core PUBLIC -Wall -Wextra)
+  Qt6::Core Qt6::Gui Qt6::Network Qt6::Qml Qt6::Quick Qt6::QuickControls2 Qt6::Widgets Qt6::Svg)
+if(WIN32)
+  target_link_libraries(openkryo_core PUBLIC Qt6::SerialPort)
+else()
+  target_link_libraries(openkryo_core PUBLIC Qt6::DBus)
+endif()
+if(MSVC)
+  target_compile_options(openkryo_core PUBLIC /W4 /utf-8)
+else()
+  target_compile_options(openkryo_core PUBLIC -Wall -Wextra)
+endif()
 
 add_executable(openkryo src/main.cpp src/resources.qrc)
 target_link_libraries(openkryo PRIVATE openkryo_core)
+if(WIN32)
+  # No console window behind the app.
+  set_target_properties(openkryo PROPERTIES WIN32_EXECUTABLE ON)
+endif()
 
 # The tests load the real Main.qml, so they carry the resources too.
 enable_testing()
@@ -33,6 +52,12 @@ set_tests_properties(openkryo_tests PROPERTIES ENVIRONMENT QT_QPA_PLATFORM=offsc
 
 # `cmake --install build --prefix ~/.local` puts the app in the launcher
 # before it is packaged; a package installs the same files under /usr.
+if(WIN32)
+  # `cmake --install build --prefix <dir>` then windeployqt copies Qt next to the exe.
+  install(TARGETS openkryo RUNTIME DESTINATION .)
+  install(FILES LICENSE DESTINATION .)
+  return()
+endif()
 include(GNUInstallDirs)
 install(TARGETS openkryo RUNTIME DESTINATION ${CMAKE_INSTALL_BINDIR})
 install(FILES share/openkryo.desktop DESTINATION ${CMAKE_INSTALL_DATADIR}/applications)

@@ -18,8 +18,12 @@
 #include <QUrl>
 
 #include <csignal>
+#ifdef Q_OS_WIN
+#include <QSerialPort>
+#else
 #include <fcntl.h>
 #include <unistd.h>
+#endif
 
 #include "backend.h"
 #include "cryoport.h"
@@ -33,6 +37,18 @@
 // board between hosts (the daemon restarting) doesn't fall into its reset loop. Needs no Qt app.
 static int holdPort(int seconds) {
     const qint64 end = QDateTime::currentSecsSinceEpoch() + seconds;
+#ifdef Q_OS_WIN
+    while (QDateTime::currentSecsSinceEpoch() < end) {
+        const QString path = CryoPort::findDevice();
+        QSerialPort port(path);
+        if (path.isEmpty() || !port.open(QIODevice::ReadWrite)) {
+            QThread::msleep(50);
+            continue;
+        }
+        while (QDateTime::currentSecsSinceEpoch() < end && CryoPort::deviceExists(path))
+            QThread::msleep(200);
+    }
+#else
     while (QDateTime::currentSecsSinceEpoch() < end) {
         const QString path = CryoPort::findDevice();
         const int fd = path.isEmpty() ? -1 : ::open(QFile::encodeName(path).constData(), O_RDWR | O_NOCTTY);
@@ -44,6 +60,7 @@ static int holdPort(int seconds) {
             QThread::msleep(200);
         ::close(fd);
     }
+#endif
     return 0;
 }
 

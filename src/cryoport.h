@@ -7,6 +7,7 @@
 #include <QTimer>
 
 class QSocketNotifier;
+class QSerialPort;
 
 // The serial line to a Cryo Controller. One request is on the wire at a time;
 // the others wait their turn, so callers can fire several without thinking.
@@ -19,13 +20,16 @@ public:
     explicit CryoPort(QObject *parent = nullptr);
     ~CryoPort() override;
 
-    // The /dev node of the Gen II board (USB 2fe3:0100), or empty when it isn't plugged in.
+    // The /dev node (Linux) or COM port name (Windows) of the Gen II board (USB 2fe3:0100),
+    // or empty when it isn't plugged in. The arguments are only used on Linux.
     static QString findDevice(const QString &sysClassTty = QStringLiteral("/sys/class/tty"),
                               const QString &devDir = QStringLiteral("/dev"));
 
     bool open(const QString &path, QString *error = nullptr);
     void close();
-    bool isOpen() const { return m_fd >= 0; }
+    bool isOpen() const;
+    // Whether the device node or COM port still exists.
+    static bool deviceExists(const QString &path);
 
     void setReplyTimeout(int milliseconds) { m_timeout = milliseconds; }
     void request(quint8 op, const QByteArray &payload = QByteArray());
@@ -50,8 +54,12 @@ private:
     void finish();
     void drop();
 
+#ifdef Q_OS_WIN
+    QSerialPort *m_serial = nullptr;
+#else
     int m_fd = -1;
     QSocketNotifier *m_notifier = nullptr;
+#endif
     QQueue<Pending> m_queue;
     bool m_inFlight = false;
     quint8 m_op = 0;
