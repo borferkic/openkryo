@@ -3,7 +3,7 @@
 
   <h1>OpenKryo</h1>
 
-  <img src="https://img.shields.io/badge/Platform-Linux%20%2F%20Omarchy-1793D1?style=flat-square&logo=linux&logoColor=white" alt="Platform: Linux / Omarchy" />
+  <img src="https://img.shields.io/badge/Platform-Linux%20%7C%20Windows-1793D1?style=flat-square" alt="Platform: Linux / Windows" />
   <img src="https://img.shields.io/badge/Qt-6-41CD52?style=flat-square&logo=qt&logoColor=white" alt="Qt 6" />
   <a href="LICENSE"><img src="https://img.shields.io/badge/License-MIT-blue?style=flat-square" alt="License: MIT" /></a>
   <br />
@@ -17,7 +17,7 @@
 
 **A Linux app for the Cooler Master ML360 Sub-Zero / Intel Cryo Cooling controller: it watches the board and the PC's temperatures, runs the TEC in cooling modes that follow the dew point, and controls the fans and the pump, without Windows or the Intel Cryo app.**
 
-Latest release: `1.3.0`.
+Latest release: `1.4.0`.
 
 <div align="center">
   <img alt="Overview with live readings from the Cryo board" src="docs/images/overview.png" width="520" />
@@ -181,7 +181,7 @@ If you like OpenKryo and find it useful, you can support its development through
 
 **Una app de Linux para el controlador Cooler Master ML360 Sub-Zero / Intel Cryo Cooling: vigila la placa y las temperaturas del PC, hace funcionar el TEC en modos de refrigeración que siguen el punto de condensación y controla los ventiladores y la bomba, sin Windows ni la app Intel Cryo.**
 
-Última versión: `1.3.0`.
+Última versión: `1.4.0`.
 
 ### Funcionalidades
 
