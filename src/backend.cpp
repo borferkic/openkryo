@@ -276,9 +276,21 @@ void Backend::stopCooling(const QString &reason) {
 
 void Backend::start() {
     m_log.load();
+#ifdef Q_OS_WIN
+    // Windows has no /dev to watch: look for the COM port every two seconds while it is missing.
+    if (m_devicePathOverride.isEmpty()) {
+        auto *scan = new QTimer(this);
+        connect(scan, &QTimer::timeout, this, [this] {
+            if (!m_port.isOpen())
+                connectToBoard();
+        });
+        scan->start(2000);
+    }
+#else
     const QString dir = m_devicePathOverride.isEmpty() ? QStringLiteral("/dev") : QFileInfo(m_devicePathOverride).absolutePath();
     if (!m_watcher.directories().contains(dir))
         m_watcher.addPath(dir);
+#endif
     connectToBoard();
 }
 
@@ -298,7 +310,7 @@ void Backend::connectToBoard() {
         setState(QStringLiteral("searching"));
         return;
     }
-    if (!QFileInfo::exists(path)) {
+    if (!CryoPort::deviceExists(path)) {
         setState(QStringLiteral("searching"));
         return;
     }

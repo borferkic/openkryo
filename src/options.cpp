@@ -65,6 +65,23 @@ QString Options::autostartPath() {
     return QStandardPaths::writableLocation(QStandardPaths::ConfigLocation) + "/autostart/openkryo.desktop";
 }
 
+#ifdef Q_OS_WIN
+// Windows: a value under HKCU\...\Run starts OpenKryo in the tray at login.
+static const char *kRunKey = "HKEY_CURRENT_USER\\Software\\Microsoft\\Windows\\CurrentVersion\\Run";
+
+bool Options::autostart() const { return QSettings(kRunKey, QSettings::NativeFormat).contains("OpenKryo"); }
+
+void Options::setAutostart(bool on) {
+    if (on == autostart())
+        return;
+    QSettings run(kRunKey, QSettings::NativeFormat);
+    if (on)
+        run.setValue("OpenKryo", "\"" + QDir::toNativeSeparators(QCoreApplication::applicationFilePath()) + "\" --background");
+    else
+        run.remove("OpenKryo");
+    emit autostartChanged();
+}
+#else
 bool Options::autostart() const { return QFile::exists(autostartPath()); }
 
 void Options::setAutostart(bool on) {
@@ -84,6 +101,7 @@ void Options::setAutostart(bool on) {
     }
     emit autostartChanged();
 }
+#endif
 
 void Options::setTray(bool on) {
     if (on == m_tray)
@@ -123,6 +141,13 @@ void Options::checkUpdates() {
 void Options::installUpdate() {
     if (m_updateStatus != "available" || m_latestVersion.isEmpty())
         return;
+#ifdef Q_OS_WIN
+    // The updater builds from source with sh, cmake and systemd: Linux only.
+    m_updateStatus = "failed";
+    m_updateLog = "Automatic updates are not available on Windows yet.";
+    emit updateChanged();
+    return;
+#endif
     m_updateStatus = "installing";
     m_updateLog.clear();
     emit updateChanged();

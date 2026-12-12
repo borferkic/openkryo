@@ -13,8 +13,14 @@
 #include <QTemporaryDir>
 #include <QtTest>
 #include <QSocketNotifier>
+#ifdef Q_OS_WIN
+// The fake board lives on a pseudo-terminal, which Windows doesn't have: those tests are skipped.
+#define NEEDS_PTY() QSKIP("needs a POSIX pseudo-terminal")
+#else
 #include <fcntl.h>
 #include <unistd.h>
+#define NEEDS_PTY() do {} while (0)
+#endif
 #include <cstdlib>
 
 #include "backend.h"
@@ -172,6 +178,7 @@ QMap<QString, bool> translatables(const QString &folder, QStringList *problems) 
 
 } // namespace
 
+#ifndef Q_OS_WIN
 // A board on the far end of a pseudo-terminal: answers the requests CryoPort
 // sends the way the real controller does, so the port is tested without hardware.
 class FakeBoard : public QObject {
@@ -252,6 +259,21 @@ private:
     int m_seen = 0;
 };
 
+#else
+class FakeBoard : public QObject {
+public:
+    QString path() const { return QString(); }
+    void answer(quint8, const QByteArray &) {}
+    void setSilent(bool) {}
+    void forget(quint8) {}
+    void hangUp() {}
+    int requestsSeen() const { return 0; }
+    void sendUnasked() {}
+    QList<QByteArray> m_requests;
+    QList<QByteArray> requestsFor(quint8) const { return {}; }
+};
+#endif
+
 class OpenKryoTests : public QObject {
     Q_OBJECT
 
@@ -267,6 +289,12 @@ private slots:
         static QTemporaryDir config;
         QVERIFY(config.isValid());
         qputenv("XDG_CONFIG_HOME", config.path().toUtf8());
+#ifdef Q_OS_WIN
+        // Windows keeps settings in the registry and ignores XDG: point them at the temp dir too.
+        QCoreApplication::setOrganizationName("openkryo-tests");
+        QSettings::setDefaultFormat(QSettings::IniFormat);
+        QSettings::setPath(QSettings::IniFormat, QSettings::UserScope, config.path());
+#endif
     }
 
     // A reply as the board sends it: signature, op + 127, four data bytes, CRC.
@@ -339,6 +367,7 @@ private slots:
 
 
     void portAnswersARequest() {
+        NEEDS_PTY();
         FakeBoard board;
         board.answer(CryoProtocol::Heartbeat, "18600000");
         CryoPort port;
@@ -352,6 +381,7 @@ private slots:
     }
 
     void portQueuesRequestsAndKeepsTheirOrder() {
+        NEEDS_PTY();
         FakeBoard board;
         board.answer(CryoProtocol::Humidity, "b04d8e42");
         board.answer(CryoProtocol::DewPoint, "4c8ec241");
@@ -371,6 +401,7 @@ private slots:
     }
 
     void portReportsABoardThatStaysSilent() {
+        NEEDS_PTY();
         FakeBoard board;
         board.setSilent(true);
         CryoPort port;
@@ -385,6 +416,7 @@ private slots:
     }
 
     void portNoticesTheDeviceGoingAway() {
+        NEEDS_PTY();
         auto board = std::make_unique<FakeBoard>();
         CryoPort port;
         QVERIFY(port.open(board->path()));
@@ -403,6 +435,7 @@ private slots:
     }
 
     void findDeviceMatchesOnlyTheCryoBoard() {
+        NEEDS_PTY();
         QTemporaryDir sys;
         QVERIFY(sys.isValid());
         auto makeTty = [&](const QString &name, const QString &vid, const QString &pid) {
@@ -454,6 +487,7 @@ private slots:
     }
 
     void backendReadsTheBoard() {
+        NEEDS_PTY();
         FakeBoard board;
         teach(board);
         Backend backend;
@@ -482,6 +516,7 @@ private slots:
     }
 
     void backendMeasuresDewMarginAtTheTecWhenItSeesAThermistor() {
+        NEEDS_PTY();
         FakeBoard board;
         teach(board, "1c600000", "0000a0c0"); // thermistor in range, TEC at -5.0 C
         Backend backend;
@@ -495,6 +530,7 @@ private slots:
     }
 
     void backendSaysWhenTheBoardStopsAnswering() {
+        NEEDS_PTY();
         FakeBoard board;
         board.setSilent(true);
         Backend backend;
@@ -508,6 +544,7 @@ private slots:
     }
 
     void backendDropsOldReadingsWhenTheBoardGoesQuiet() {
+        NEEDS_PTY();
         FakeBoard board;
         teach(board);
         Backend backend;
@@ -526,6 +563,7 @@ private slots:
     }
 
     void backendAsksForTheVersionsAgainUntilTheyArrive() {
+        NEEDS_PTY();
         FakeBoard board;
         teach(board);
         board.forget(CryoProtocol::FwVersion); // the board ignores this one at first
@@ -541,6 +579,7 @@ private slots:
     }
 
     void backendNoticesTheBoardLeaving() {
+        NEEDS_PTY();
         auto board = std::make_unique<FakeBoard>();
         teach(*board);
         Backend backend;
@@ -562,6 +601,9 @@ private slots:
     }
 
     void backendReportsAPortItMayNotOpen() {
+#ifdef Q_OS_WIN
+        QSKIP("Linux only (file modes, Hyprland)");
+#endif
         QTemporaryDir dir;
         const QString path = dir.path() + "/ttyACM9";
         QFile file(path);
@@ -642,6 +684,7 @@ private slots:
     }
 
     void backendLogsTheConnectionHistory() {
+        NEEDS_PTY();
         QTemporaryDir dir;
         auto board = std::make_unique<FakeBoard>();
         teach(*board);
@@ -670,6 +713,7 @@ private slots:
     }
 
     void backendLogsSilenceAndRecovery() {
+        NEEDS_PTY();
         FakeBoard board;
         teach(board);
         Backend backend;
@@ -704,6 +748,7 @@ private slots:
     }
 
     void portSkipsFramesTheBoardSendsUnasked() {
+        NEEDS_PTY();
         FakeBoard board;
         teach(board);
         CryoPort port;
@@ -720,6 +765,7 @@ private slots:
     }
 
     void backendResetsABoardThatHasNotInitialized() {
+        NEEDS_PTY();
         FakeBoard board;
         teach(board, "1c600000"); // BoardInitCompleted off
         board.answer(CryoProtocol::ResetBoard, "01000000");
@@ -758,6 +804,7 @@ private slots:
     }
 
     void coolingIsBlockedWithoutPowerOrPump() {
+        NEEDS_PTY();
         FakeBoard board;
         teach(board); // no PowerSupplyDetected, pump at 0
         Backend backend;
@@ -775,6 +822,7 @@ private slots:
     }
 
     void coolingSendsTheTargetAsAnOffsetAndStops() {
+        NEEDS_PTY();
         FakeBoard board;
         teachPowered(board);
         Backend backend;
@@ -802,6 +850,7 @@ private slots:
     }
 
     void theStartupModeWaitsForTheBoardAndIsSetOnce() {
+        NEEDS_PTY();
         FakeBoard board;
         teach(board); // no 12 V yet: the mode must wait
         Backend backend;
@@ -820,6 +869,7 @@ private slots:
     }
 
     void stoppingBeforeTheBoardIsReadyDropsTheStartupMode() {
+        NEEDS_PTY();
         FakeBoard board;
         teach(board);
         Backend backend;
@@ -848,6 +898,7 @@ private slots:
     }
 
     void aWindowMirrorsTheDaemonAndNeverOpensThePort() {
+        NEEDS_PTY();
         FakeBoard board;
         teachPowered(board);
         const QString name = QStringLiteral("openkryo-test-%1").arg(QCoreApplication::applicationPid());
@@ -891,6 +942,7 @@ private slots:
     }
 
     void customModeHoldsTheChosenTemperatureAndRemembersIt() {
+        NEEDS_PTY();
         FakeBoard board;
         teachPowered(board);
         {
@@ -966,6 +1018,7 @@ private slots:
     }
 
     void coolingStopsByItself() {
+        NEEDS_PTY();
         FakeBoard board;
         teachPowered(board);
         Backend backend;
@@ -987,6 +1040,7 @@ private slots:
     }
 
     void holdingHasNoTimeLimitAndFollowsTheDewPoint() {
+        NEEDS_PTY();
         FakeBoard board;
         teachPowered(board);
         Backend backend;
@@ -1012,6 +1066,7 @@ private slots:
     }
 
     void dailyModesFollowTheDewPointAndGuardTheInsulatedOne() {
+        NEEDS_PTY();
         FakeBoard board;
         teachPowered(board); // dew point 25 °C
         Backend backend;
@@ -1071,6 +1126,7 @@ private slots:
     }
 
     void fanDutyIsClampedAndSentAsPercent() {
+        NEEDS_PTY();
         FakeBoard board;
         teachPowered(board);
         board.answer(CryoProtocol::SetFanPwm, "00000000");
@@ -1112,6 +1168,7 @@ private slots:
     }
 
     void quittingWhileCoolingTurnsTheTecOff() {
+        NEEDS_PTY();
         FakeBoard board;
         teachPowered(board);
         {
@@ -1156,6 +1213,9 @@ private slots:
     }
 
     void themeAsksHyprlandAgainOnlyWhenItReloads() {
+#ifdef Q_OS_WIN
+        QSKIP("Linux only (file modes, Hyprland)");
+#endif
         // The fake Hyprland lives outside the theme directory, whose changes
         // the Theme also follows.
         QTemporaryDir dir, hypr;
@@ -1185,6 +1245,9 @@ private slots:
     }
 
     void themeReachesHyprlandOnceItListens() {
+#ifdef Q_OS_WIN
+        QSKIP("Linux only (file modes, Hyprland)");
+#endif
         QTemporaryDir dir, hypr;
         const QString command = fakeHyprctl(hypr.path());
         QVERIFY(write(hypr.filePath("response.json"), "{\"int\":4}"));
@@ -1342,6 +1405,7 @@ private slots:
     }
 
     void restartSendsResetAndWarmsUpAgain() {
+        NEEDS_PTY();
         FakeBoard board;
         teach(board);
         Backend backend;
@@ -1355,6 +1419,7 @@ private slots:
     }
 
     void windowLoadsAndAnswersTheKeyboard() {
+        NEEDS_PTY();
         // A temp language and theme, so the test never depends on the desktop's.
         QTemporaryDir dir;
         Translator translator(dir.path() + "/language");
