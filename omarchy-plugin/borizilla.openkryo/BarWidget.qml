@@ -101,10 +101,7 @@ Ui.BarWidget {
   MouseArea {
     id: mouse
     anchors.fill: parent
-    hoverEnabled: true
     acceptedButtons: Qt.LeftButton | Qt.RightButton
-    onEntered: if (root.bar && !root.popupOpen) root.bar.showTooltip(root, root.tooltipText)
-    onExited: if (root.bar) root.bar.hideTooltip(root)
     // Left opens the menu; right opens OpenKryo (a running one shows its window).
     onClicked: function(mouseEvent) {
       if (!root.bar)
@@ -113,7 +110,6 @@ Ui.BarWidget {
         root.close()
         root.bar.run("openkryo")
       } else {
-        root.bar.hideTooltip(root)
         root.popupOpen = !root.popupOpen
       }
     }
@@ -325,25 +321,5 @@ Ui.BarWidget {
         onClicked: { root.close(); root.bar.run("openkryo") }
       }
     }
-  }
-
-  readonly property bool tooltipHovered: mouse.containsMouse
-  readonly property string tooltipText: {
-    if (!running)
-      return strings.t("tooltip.notRunning")
-    const lines = [strings.t("mode." + mode)]
-    if (!online)
-      lines[0] = strings.t("tooltip.offline")
-    if (hasTec)
-      lines.push(strings.t("tooltip.tec").arg(fmt(status.tec, 1)))
-    if (online && typeof status.dewPoint === "number")
-      lines.push(strings.t("tooltip.dew").arg(fmt(status.dewPoint, 1)))
-    if (typeof status.cpu === "number")
-      lines.push(strings.t("tooltip.cpu").arg(fmt(status.cpu, 0)))
-    if (belowDew)
-      lines.push(strings.t("tooltip.belowDew"))
-    lines.push(strings.t("tooltip.click"))
-    lines.push(strings.t("tooltip.rightClick"))
-    return lines.join("\n")
   }
 }

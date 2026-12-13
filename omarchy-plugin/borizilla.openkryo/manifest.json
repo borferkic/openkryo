@@ -2,7 +2,7 @@
   "schemaVersion": 1,
   "id": "borizilla.openkryo",
   "name": "OpenKryo",
-  "version": "1.2.5",
+  "version": "1.2.6",
   "author": "borizilla",
   "license": "MIT",
   "description": "The Cryo cooler's mode and TEC temperature, from OpenKryo.",
