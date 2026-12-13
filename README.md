@@ -15,9 +15,9 @@
 
 <a id="english"></a>
 
-**A Linux app for the Cooler Master ML360 Sub-Zero / Intel Cryo Cooling controller: it watches the board and the PC's temperatures, runs the TEC in cooling modes that follow the dew point, and controls the fans and the pump, without Windows or the Intel Cryo app.**
+**A Linux and Windows app for the Cooler Master ML360 Sub-Zero / Intel Cryo Cooling controller: it watches the board and the PC's temperatures, runs the TEC in cooling modes that follow the dew point, and controls the fans and the pump, without the Intel Cryo app.**
 
-Latest release: `1.4.0`.
+Latest release: `1.4.0`, for Linux and Windows. Download it from [Releases](https://github.com/borferkic/openkryo/releases): `openkryo-<version>-linux-x86_64.tar.gz` or `openkryo-<version>-windows-x64.zip`.
 
 <div align="center">
   <img alt="Overview with live readings from the Cryo board" src="docs/images/overview.png" width="520" />
@@ -76,6 +76,8 @@ Latest release: `1.4.0`.
 3. Connect the board's USB cable and its 12 V PCIe power, with the coolant loop running.
 4. Pick a cooling mode in `Overview`, or right click the bar widget.
 
+On Windows: download `openkryo-<version>-windows-x64.zip` from [Releases](https://github.com/borferkic/openkryo/releases), unzip it and run `openkryo.exe`. It needs no udev rule; it finds the board's COM port by its USB id.
+
 > [!IMPORTANT]
 > Never turn the TEC on without the coolant loop running. Below the dew point the cold plate condenses:
 > `Kryo` and bench tests below the dew point are only for an insulated socket or a block outside the PC.
@@ -88,6 +90,7 @@ Latest release: `1.4.0`.
 ## Requirements
 
 - Linux with Qt 6 (Quick, Quick Controls 2, Widgets, Svg, DBus, Network) and CMake. The bar widget needs Omarchy.
+- Or Windows 10/11 x64: the release zip already carries Qt.
 - The Intel Cryo Cooling controller (USB `2fe3:0100`, "GEN2 TEC CONTROL") with its 12 V PCIe power connected.
 
 ## How it works
@@ -119,7 +122,7 @@ Each mode sends a set point offset relative to the dew point (op `0x14`), the PI
 
 - **What it changes**: only the Cryo board's settings (mode, set point, fan and pump speed). It turns the TEC off when it quits.
 - **No telemetry**: no analytics. The only network request is `Check for updates`, which asks GitHub for this repository's tags through your `gh` login.
-- **Local data only**: settings in `~/.config/openkryo`, the log in `~/.local/state/openkryo/events.log`, and the bar widget's status in `$XDG_RUNTIME_DIR/openkryo/status.json`.
+- **Local data only**: settings in `~/.config/openkryo`, the log in `~/.local/state/openkryo/events.log`, and the bar widget's status in `$XDG_RUNTIME_DIR/openkryo/status.json`. On Windows: settings in the registry (`HKCU\Software\openkryo`) and the log in `%LOCALAPPDATA%\openkryo\openkryo\events.log`.
 
 ## Build and run
 
@@ -144,6 +147,13 @@ omarchy bar put borizilla.openkryo --section right
 Shortcuts: `1`–`5` sections, `L` log, `Space` turns the TEC off, `?` help, `Ctrl+Q` quit. From a terminal: `openkryo --mode quiet` sets the mode in the running window, `openkryo --section 1` opens a section, and `openkryo daemon` watches the board without a window.
 
 Building needs a C++17 compiler, CMake 3.21 or later, and the Qt 6 development packages.
+
+### Windows
+
+What works the same: the board readings, the cooling modes, fans and pump, the tray icon and starting at login.
+What is Linux only: the Omarchy bar widget, the PC's CPU and motherboard temperatures (they come from Linux hwmon), and `Check for updates` (download the new zip from Releases instead).
+
+The Windows build uses Qt 6 with Qt Serial Port and MinGW; `.github/workflows/release.yml` builds both zips when a `v*` tag is pushed.
 
 ## Project structure
 
@@ -179,9 +189,9 @@ If you like OpenKryo and find it useful, you can support its development through
 
 ## Español
 
-**Una app de Linux para el controlador Cooler Master ML360 Sub-Zero / Intel Cryo Cooling: vigila la placa y las temperaturas del PC, hace funcionar el TEC en modos de refrigeración que siguen el punto de condensación y controla los ventiladores y la bomba, sin Windows ni la app Intel Cryo.**
+**Una app de Linux y Windows para el controlador Cooler Master ML360 Sub-Zero / Intel Cryo Cooling: vigila la placa y las temperaturas del PC, hace funcionar el TEC en modos de refrigeración que siguen el punto de condensación y controla los ventiladores y la bomba, sin la app Intel Cryo.**
 
-Última versión: `1.4.0`.
+Última versión: `1.4.0`, para Linux y Windows. Descárgala desde [Releases](https://github.com/borferkic/openkryo/releases): `openkryo-<versión>-linux-x86_64.tar.gz` o `openkryo-<versión>-windows-x64.zip`.
 
 ### Funcionalidades
 
@@ -232,6 +242,8 @@ If you like OpenKryo and find it useful, you can support its development through
 3. Conecta el cable USB de la placa y su alimentación PCIe de 12 V, con el circuito de líquido funcionando.
 4. Elige un modo de refrigeración en `Resumen`, o con clic derecho en el widget de la barra.
 
+En Windows: descarga `openkryo-<versión>-windows-x64.zip` desde [Releases](https://github.com/borferkic/openkryo/releases), descomprímelo y ejecuta `openkryo.exe`. No necesita regla udev; encuentra el puerto COM de la placa por su id USB.
+
 > [!IMPORTANT]
 > Nunca enciendas el TEC sin que el circuito de líquido esté circulando. Por debajo del punto de condensación la placa fría
 > condensa: `Kryo` y las pruebas por debajo del punto de condensación son solo para un socket aislado o un bloque fuera del PC.
@@ -244,13 +256,14 @@ If you like OpenKryo and find it useful, you can support its development through
 ### Requisitos
 
 - Linux con Qt 6 (Quick, Quick Controls 2, Widgets, Svg, DBus, Network) y CMake. El widget de la barra necesita Omarchy.
+- O Windows 10/11 x64: el zip de la release ya incluye Qt.
 - El controlador Intel Cryo Cooling (USB `2fe3:0100`, "GEN2 TEC CONTROL") con su alimentación PCIe de 12 V conectada.
 
 ### Privacidad y seguridad
 
 - **Qué cambia**: solo los ajustes de la placa Cryo (modo, temperatura objetivo, velocidad de ventiladores y bomba). Al cerrarse apaga el TEC.
 - **Sin telemetría**: sin analíticas. La única conexión de red es `Buscar actualizaciones`, que consulta las etiquetas de este repositorio en GitHub con tu sesión de `gh`.
-- **Datos locales**: la configuración en `~/.config/openkryo`, el registro en `~/.local/state/openkryo/events.log` y el estado del widget en `$XDG_RUNTIME_DIR/openkryo/status.json`.
+- **Datos locales**: la configuración en `~/.config/openkryo`, el registro en `~/.local/state/openkryo/events.log` y el estado del widget en `$XDG_RUNTIME_DIR/openkryo/status.json`. En Windows: la configuración en el registro (`HKCU\Software\openkryo`) y el registro de eventos en `%LOCALAPPDATA%\openkryo\openkryo\events.log`.
 
 ### Compilar y ejecutar
 
@@ -275,6 +288,13 @@ omarchy bar put borizilla.openkryo --section right
 Atajos: `1`–`5` secciones, `L` registro, `Espacio` apaga el TEC, `?` ayuda, `Ctrl+Q` salir. Desde la terminal: `openkryo --mode quiet` cambia el modo en la ventana abierta, `openkryo --section 1` abre una sección y `openkryo daemon` vigila la placa sin ventana.
 
 Para compilar se necesita un compilador de C++17, CMake 3.21 o posterior y los paquetes de desarrollo de Qt 6.
+
+#### Windows
+
+Funciona igual: las lecturas de la placa, los modos de refrigeración, ventiladores y bomba, el icono de la bandeja y el inicio con la sesión.
+Solo en Linux: el widget de la barra de Omarchy, las temperaturas de CPU y placa base del PC (vienen de hwmon de Linux) y `Buscar actualizaciones` (en Windows se descarga el zip nuevo desde Releases).
+
+La versión de Windows usa Qt 6 con Qt Serial Port y MinGW; `.github/workflows/release.yml` compila los dos paquetes al subir una etiqueta `v*`.
 
 ### Licencia y contribuciones
 
