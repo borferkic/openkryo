@@ -42,3 +42,31 @@ jobs:
 
       - name: Test
         run: su tester -c 'LANG=en_US.UTF-8 dbus-run-session -- bin/test'
+
+  windows:
+    name: Windows build
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: jurplel/install-qt-action@v4
+        with:
+          version: '6.8.3'
+          arch: win64_mingw
+          modules: qtserialport
+          tools: 'tools_mingw1310'
+      # Built and packed as in release.yml, so a Windows problem shows before the tag.
+      - name: Build and bundle Qt
+        shell: pwsh
+        run: |
+          $env:PATH = "$env:IQTA_TOOLS\mingw1310_64\bin;$env:PATH"
+          cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Release
+          cmake --build build --target openkryo
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          New-Item -ItemType Directory openkryo | Out-Null
+          Copy-Item build\openkryo.exe, LICENSE openkryo
+          windeployqt --qmldir src --no-translations openkryo\openkryo.exe
+      - uses: actions/upload-artifact@v4
+        with:
+          name: openkryo-windows-x64
+          path: openkryo
+          retention-days: 14
