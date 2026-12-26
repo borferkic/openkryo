@@ -76,7 +76,7 @@
   "since %1": "siden %1",
   "Press ? for shortcuts": "Tryk ? for genveje",
   "CPU": "CPU",
-  "The processor package, from Linux (coretemp). TjMax is 105 °C.": "Processorpakken, fra Linux (coretemp). TjMax er 105 °C.",
+  "The processor package's own sensor.": "Processorens egen sensor.",
   "%1 °C": "%1 °C",
   "Motherboard": "Bundkort",
   "From the ACPI thermal zone: an approximation. The motherboard's own sensor needs its Super I/O driver loaded.": "Fra ACPI-termozonen: en tilnærmelse. Bundkortets egen sensor kræver, at Super I/O-driveren er indlæst.",
@@ -139,7 +139,7 @@
   "Check for updates": "Søg efter opdateringer",
   "Checking…": "Søger…",
   "You have the latest version (%1).": "Du har den nyeste version (%1).",
-  "Couldn't reach GitHub. Check the connection and the gh login.": "Kunne ikke nå GitHub. Tjek forbindelsen og gh-login.",
+  "Couldn't reach GitHub. Check the connection.": "Kunne ikke få forbindelse til GitHub. Kontrollér forbindelsen.",
   "Installed: version %1": "Installeret: version %1",
   "Restart the Cryo board?": "Genstart Cryo-kortet?",
   "Cooling is on: the TEC turns off first. Choose the mode again once the board is back.": "Kølingen er tændt: TEC'en slukkes først. Vælg tilstanden igen, når kortet er tilbage.",
@@ -206,5 +206,7 @@
   "Stopped: the board keeps turning the TEC off. Look at Diagnostics.": "Stoppet: kortet slukker TEC'en igen og igen. Se Diagnostik.",
   "TEC plate": "TEC-plade",
   "Load %1 %": "Belastning %1 %",
-  "Target %1 °C": "Mål %1 °C"
+  "Target %1 °C": "Mål %1 °C",
+  "Download %1": "Hent %1",
+  "Version %1 is available. Download its installer, quit OpenKryo and run it.": "Version %1 er tilgængelig. Hent installationsprogrammet, afslut OpenKryo, og kør det."
 }

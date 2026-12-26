@@ -23,6 +23,7 @@
 #endif
 #include <cstdlib>
 
+#include "cpushare.h"
 #include "backend.h"
 #include "hosttemps.h"
 #include "options.h"
@@ -1424,6 +1425,25 @@ private slots:
         host.refresh();
         QCOMPARE(host.boardTemp(), 33.5);
         QCOMPARE(host.boardSource(), QString("superio"));
+    }
+
+    // Windows and Linux are released apart: each app only looks at its own tags.
+    void theNewestReleaseIsTheOneForThisSystem() {
+        const QByteArray releases = R"([{"tag_name":"windows-v1.10.0"},{"tag_name":"v1.9.0"},{"tag_name":"v1.4.2"},
+            {"tag_name":"v2.0.0","draft":true},{"tag_name":"v3.0.0","prerelease":true}])";
+        QCOMPARE(Options::newestRelease(releases, "v"), QVersionNumber(1, 9, 0));
+        QCOMPARE(Options::newestRelease(releases, "windows-v"), QVersionNumber(1, 10, 0));
+        QVERIFY(Options::newestRelease("not json", "v").isNull());
+    }
+
+    // The Windows sensor service hands the temperature over in one number.
+    void theSensorServicesReadingGoesStale() {
+        const qint64 value = CpuShare::pack(500000, 41.0);
+        double celsius = 0;
+        QVERIFY(CpuShare::unpack(value, 502000, celsius));
+        QCOMPARE(celsius, 41.0);
+        QVERIFY(!CpuShare::unpack(value, 500000 + CpuShare::kStaleMs + 1, celsius)); // the service is gone
+        QVERIFY(!CpuShare::unpack(0, 500, celsius)); // nothing read yet
     }
 
     void theProcessorLoadIsAPercentage() {

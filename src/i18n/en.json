@@ -76,7 +76,7 @@
   "since %1": "since %1",
   "Press ? for shortcuts": "Press ? for shortcuts",
   "CPU": "CPU",
-  "The processor package, from Linux (coretemp). TjMax is 105 °C.": "The processor package, from Linux (coretemp). TjMax is 105 °C.",
+  "The processor package's own sensor.": "The processor package's own sensor.",
   "%1 °C": "%1 °C",
   "Motherboard": "Motherboard",
   "From the ACPI thermal zone: an approximation. The motherboard's own sensor needs its Super I/O driver loaded.": "From the ACPI thermal zone: an approximation. The motherboard's own sensor needs its Super I/O driver loaded.",
@@ -139,7 +139,7 @@
   "Check for updates": "Check for updates",
   "Checking…": "Checking…",
   "You have the latest version (%1).": "You have the latest version (%1).",
-  "Couldn't reach GitHub. Check the connection and the gh login.": "Couldn't reach GitHub. Check the connection and the gh login.",
+  "Couldn't reach GitHub. Check the connection.": "Couldn't reach GitHub. Check the connection.",
   "Installed: version %1": "Installed: version %1",
   "Restart the Cryo board?": "Restart the Cryo board?",
   "Cooling is on: the TEC turns off first. Choose the mode again once the board is back.": "Cooling is on: the TEC turns off first. Choose the mode again once the board is back.",
@@ -206,5 +206,7 @@
   "Stopped: the board keeps turning the TEC off. Look at Diagnostics.": "Stopped: the board keeps turning the TEC off. Look at Diagnostics.",
   "TEC plate": "TEC plate",
   "Load %1 %": "Load %1 %",
-  "Target %1 °C": "Target %1 °C"
+  "Target %1 °C": "Target %1 °C",
+  "Download %1": "Download %1",
+  "Version %1 is available. Download its installer, quit OpenKryo and run it.": "Version %1 is available. Download its installer, quit OpenKryo and run it."
 }

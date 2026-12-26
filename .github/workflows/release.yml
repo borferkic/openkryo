@@ -42,21 +42,15 @@ jobs:
           arch: win64_mingw
           modules: qtserialport
           tools: 'tools_mingw1310'
-      - name: Build and bundle Qt
+      - name: Build the installer
         shell: pwsh
         run: |
           $env:PATH = "$env:IQTA_TOOLS\mingw1310_64\bin;$env:PATH"
-          cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Release
-          cmake --build build --target openkryo
-          $name = "openkryo-$($env:GITHUB_REF_NAME -replace '^windows-v', '')-windows-x64"
-          New-Item -ItemType Directory $name | Out-Null
-          Copy-Item build\openkryo.exe, LICENSE $name
-          windeployqt --qmldir src --no-translations "$name\openkryo.exe"
-          Compress-Archive $name "$name.zip"
+          packaging/windows/build.ps1
       - uses: actions/upload-artifact@v4
         with:
           name: windows
-          path: openkryo-*-windows-x64.zip
+          path: openkryo-*-windows-x64-setup.exe
 
   release:
     needs: [linux, windows]

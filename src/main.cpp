@@ -77,7 +77,7 @@ int main(int argc, char *argv[]) {
     QApplication app(argc, argv);
     app.setApplicationName("openkryo");
     app.setOrganizationName("openkryo");
-    app.setApplicationVersion("1.5.0");
+    app.setApplicationVersion("1.5.1");
 
     // Matches the window to openkryo.desktop, so the compositor (Wayland app_id)
     // and the launcher pick up the installed icon. The compiled-in copy covers
@@ -166,6 +166,7 @@ int main(int argc, char *argv[]) {
     // Windows has no daemon: the instance started at login does its work. It sets the mode
     // chosen for when the system starts, and keeps the log on disk.
     if (!looking) {
+        options.refreshAutostart();
         backend.setPersistLog(true);
         if (app.arguments().contains("--background"))
             backend.setStartupMode(Options::savedStartupMode());

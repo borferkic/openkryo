@@ -76,7 +76,7 @@
   "since %1": "desde %1",
   "Press ? for shortcuts": "Pulsa ? para ver los atajos",
   "CPU": "CPU",
-  "The processor package, from Linux (coretemp). TjMax is 105 °C.": "El encapsulado del procesador, según Linux (coretemp). TjMax es 105 °C.",
+  "The processor package's own sensor.": "El sensor del propio procesador.",
   "%1 °C": "%1 °C",
   "Motherboard": "Placa base",
   "From the ACPI thermal zone: an approximation. The motherboard's own sensor needs its Super I/O driver loaded.": "De la zona térmica ACPI: es aproximado. El sensor propio de la placa base necesita cargar su driver Super I/O.",
@@ -139,7 +139,7 @@
   "Check for updates": "Buscar actualizaciones",
   "Checking…": "Buscando…",
   "You have the latest version (%1).": "Tienes la última versión (%1).",
-  "Couldn't reach GitHub. Check the connection and the gh login.": "No se pudo conectar con GitHub. Revisa la conexión y la sesión de gh.",
+  "Couldn't reach GitHub. Check the connection.": "No se pudo conectar con GitHub. Revisa la conexión.",
   "Installed: version %1": "Instalada: versión %1",
   "Restart the Cryo board?": "¿Reiniciar la placa Cryo?",
   "Cooling is on: the TEC turns off first. Choose the mode again once the board is back.": "La refrigeración está activa: primero se apaga el TEC. Vuelve a elegir el modo cuando la placa regrese.",
@@ -206,5 +206,7 @@
   "Stopped: the board keeps turning the TEC off. Look at Diagnostics.": "Detenido: la placa apaga el TEC una y otra vez. Mira Diagnóstico.",
   "TEC plate": "Placa TEC",
   "Load %1 %": "Carga %1 %",
-  "Target %1 °C": "Objetivo %1 °C"
+  "Target %1 °C": "Objetivo %1 °C",
+  "Download %1": "Descargar %1",
+  "Version %1 is available. Download its installer, quit OpenKryo and run it.": "La versión %1 está disponible. Descarga su instalador, cierra OpenKryo y ejecútalo."
 }

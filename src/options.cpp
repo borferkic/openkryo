@@ -1,13 +1,18 @@
 #include "options.h"
 
 #include <QCoreApplication>
+#include <QDesktopServices>
 #include <QDir>
 #include <QFile>
 #include <QFileInfo>
+#include <QJsonArray>
+#include <QJsonDocument>
+#include <QJsonObject>
+#include <QNetworkReply>
 #include <QProcess>
-#include <QVersionNumber>
 #include <QSettings>
 #include <QStandardPaths>
+#include <QUrl>
 
 Options::Options(QObject *parent) : QObject(parent) {
     m_tray = QSettings().value("tray", false).toBool();
@@ -71,17 +76,28 @@ static const char *kRunKey = "HKEY_CURRENT_USER\\Software\\Microsoft\\Windows\\C
 
 bool Options::autostart() const { return QSettings(kRunKey, QSettings::NativeFormat).contains("OpenKryo"); }
 
+static QString runCommand() {
+    return "\"" + QDir::toNativeSeparators(QCoreApplication::applicationFilePath()) + "\" --background";
+}
+
+void Options::refreshAutostart() {
+    if (autostart())
+        QSettings(kRunKey, QSettings::NativeFormat).setValue("OpenKryo", runCommand());
+}
+
 void Options::setAutostart(bool on) {
     if (on == autostart())
         return;
     QSettings run(kRunKey, QSettings::NativeFormat);
     if (on)
-        run.setValue("OpenKryo", "\"" + QDir::toNativeSeparators(QCoreApplication::applicationFilePath()) + "\" --background");
+        run.setValue("OpenKryo", runCommand());
     else
         run.remove("OpenKryo");
     emit autostartChanged();
 }
 #else
+void Options::refreshAutostart() {}
+
 bool Options::autostart() const { return QFile::exists(autostartPath()); }
 
 void Options::setAutostart(bool on) {
@@ -111,54 +127,68 @@ void Options::setTray(bool on) {
     emit trayChanged();
 }
 
+// Windows and Linux are released apart, each with its own tags.
+#ifdef Q_OS_WIN
+static const QString kTagPrefix = QStringLiteral("windows-v");
+#else
+static const QString kTagPrefix = QStringLiteral("v");
+#endif
+
+QVersionNumber Options::newestRelease(const QByteArray &releases, const QString &prefix) {
+    QVersionNumber newest;
+    for (const QJsonValue &release : QJsonDocument::fromJson(releases).array()) {
+        const QString tag = release["tag_name"].toString();
+        if (!tag.startsWith(prefix) || release["draft"].toBool() || release["prerelease"].toBool())
+            continue;
+        const QVersionNumber version = QVersionNumber::fromString(tag.mid(prefix.size()));
+        if (version > newest)
+            newest = version;
+    }
+    return newest;
+}
+
 void Options::checkUpdates() {
     if (m_updateStatus == "checking")
         return;
     m_updateStatus = "checking";
     emit updateChanged();
-    auto *process = new QProcess(this);
-    connect(process, &QProcess::finished, this, [this, process](int code, QProcess::ExitStatus status) {
-        process->deleteLater();
-        if (status != QProcess::NormalExit || code != 0) {
+    QNetworkRequest request(QUrl("https://api.github.com/repos/borferkic/openkryo/releases?per_page=100"));
+    request.setHeader(QNetworkRequest::UserAgentHeader, "openkryo"); // GitHub refuses requests without one
+    request.setTransferTimeout(15000);
+    QNetworkReply *reply = m_network.get(request);
+    connect(reply, &QNetworkReply::finished, this, [this, reply] {
+        reply->deleteLater();
+        if (reply->error() != QNetworkReply::NoError) {
             m_updateStatus = "failed";
             emit updateChanged();
             return;
         }
         const QVersionNumber current = QVersionNumber::fromString(QCoreApplication::applicationVersion());
-        QVersionNumber newest = current;
-        for (const QString &tag : QString::fromUtf8(process->readAllStandardOutput()).split('\n', Qt::SkipEmptyParts)) {
-            const QVersionNumber v = QVersionNumber::fromString(tag.trimmed().remove(0, tag.trimmed().startsWith('v') ? 1 : 0));
-            if (!v.isNull() && v > newest)
-                newest = v;
-        }
+        const QVersionNumber newest = newestRelease(reply->readAll(), kTagPrefix);
         m_latestVersion = newest > current ? newest.toString() : QString();
         m_updateStatus = newest > current ? "available" : "latest";
         emit updateChanged();
     });
-    process->start("sh", {"-c", "GH_TOKEN=$(gh auth token -u borferkic) exec gh api repos/borferkic/openkryo/tags --jq '.[].name'"});
 }
 
 void Options::installUpdate() {
     if (m_updateStatus != "available" || m_latestVersion.isEmpty())
         return;
 #ifdef Q_OS_WIN
-    // The updater builds from source with sh, cmake and systemd: Linux only.
-    m_updateStatus = "failed";
-    m_updateLog = "Automatic updates are not available on Windows yet.";
-    emit updateChanged();
+    // The browser downloads the installer; it asks to quit OpenKryo before it replaces it.
+    QDesktopServices::openUrl(QUrl(QStringLiteral("https://github.com/borferkic/openkryo/releases/download/windows-v%1/"
+                                                  "openkryo-%1-windows-x64-setup.exe").arg(m_latestVersion)));
     return;
 #endif
     m_updateStatus = "installing";
     m_updateLog.clear();
     emit updateChanged();
     const QString tag = "v" + m_latestVersion;
-    // The repo is private, so it is cloned through the borferkic gh login, like the check.
     const QString build = QStringLiteral(
         "set -e\n"
-        "export GH_TOKEN=$(gh auth token -u borferkic)\n"
         "src=\"$HOME/.cache/openkryo/src\"\n"
         "rm -rf \"$src\"\n"
-        "gh repo clone borferkic/openkryo \"$src\" -- --quiet --depth 1 --branch \"$1\"\n"
+        "git clone --quiet --depth 1 --branch \"$1\" https://github.com/borferkic/openkryo \"$src\"\n"
         "cmake -S \"$src\" -B \"$src/build\" -DCMAKE_BUILD_TYPE=Release\n"
         "cmake --build \"$src/build\" -j\"$(nproc)\"\n"
         "cmake --install \"$src/build\" --prefix \"$HOME/.local\"\n");

@@ -1,6 +1,8 @@
 #pragma once
 
+#include <QNetworkAccessManager>
 #include <QObject>
+#include <QVersionNumber>
 
 // The Options page: start with the session, keep an icon in the tray, desktop notices.
 // Autostart is a file in ~/.config/autostart, so it is true exactly when that file is there.
@@ -23,6 +25,8 @@ public:
 
     bool autostart() const;
     void setAutostart(bool on);
+    // Windows: points the login entry at this copy, after OpenKryo moved to another folder.
+    void refreshAutostart();
     bool tray() const { return m_tray; }
     void setTray(bool on);
     bool closeToTray() const { return m_tray && m_closeToTray; }
@@ -38,11 +42,14 @@ public:
 
     QString updateStatus() const { return m_updateStatus; }
     QString latestVersion() const { return m_latestVersion; }
-    // Asks GitHub for the repo's version tags (vX.Y.Z) through the borferkic gh login: the repo is private.
+    // Asks GitHub for the published releases, without an account.
     Q_INVOKABLE void checkUpdates();
-    // Builds latestVersion from its tag and installs it in ~/.local, then restarts the daemon
-    // (holding the port so the board doesn't reset-loop) and reopens the window. The TEC is
-    // off for those seconds. The window quits once the build is installed.
+    // The highest version among GitHub's releases whose tag starts with prefix; null if none.
+    static QVersionNumber newestRelease(const QByteArray &releases, const QString &prefix);
+    // Windows: opens the download of the new installer in the browser.
+    // Linux: builds latestVersion from its tag and installs it in ~/.local, then restarts the
+    // daemon (holding the port so the board doesn't reset-loop) and reopens the window. The TEC
+    // is off for those seconds. The window quits once the build is installed.
     Q_INVOKABLE void installUpdate();
     Q_PROPERTY(QString updateLog READ updateLog NOTIFY updateChanged)
     QString updateLog() const { return m_updateLog; }
@@ -64,5 +71,6 @@ private:
     QString m_startupMode;
     QString m_updateStatus;
     QString m_latestVersion;
+    QNetworkAccessManager m_network;
     QString m_updateLog; // the end of the build's output when it fails
 };
