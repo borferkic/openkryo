@@ -182,7 +182,8 @@ ApplicationWindow {
         "user": qsTr("Stopped."),
         "time": qsTr("Stopped at the time limit."),
         "pump": qsTr("Stopped: the pump stopped turning."),
-        "disconnected": qsTr("Stopped: the board disconnected.")
+        "disconnected": qsTr("Stopped: the board disconnected."),
+        "board": qsTr("Stopped: the board keeps turning the TEC off. Look at Diagnostics.")
     })
     function coolLine() {
         if (backend.cooling && backend.coolRemaining > 0)
@@ -683,6 +684,14 @@ ApplicationWindow {
                                     hint: qsTr("The processor package, from Linux (coretemp). TjMax is 105 °C.")
                                     value: win.reading(!isNaN(host.cpuTemp), qsTr("%1 °C").arg(win.number(host.cpuTemp, 0)))
                                     tint: host.cpuTemp >= 95 ? win.badColor : host.cpuTemp >= 85 ? win.warnColor : theme.foreground
+                                }
+                                Readout {
+                                    objectName: "cpuLoad"
+                                    visible: Qt.platform.os === "windows"
+                                    icon: "diagnostics"
+                                    title: qsTr("CPU load")
+                                    hint: qsTr("How busy the processor is, all its cores together.")
+                                    value: win.reading(!isNaN(host.cpuLoad), qsTr("%1 %").arg(win.number(host.cpuLoad, 0)))
                                 }
                                 Readout {
                                     objectName: "motherboardTemp"
@@ -1306,7 +1315,9 @@ ApplicationWindow {
                                             { value: "insulated", text: qsTr("Kryo") },
                                             { value: "custom", text: qsTr("Custom") }
                                         ].filter(m => m.value !== "insulated" || backend.socketInsulated || options.startupMode === "insulated")
-                                        currentIndex: Math.max(0, indexOfValue(options.startupMode))
+                                        // Looked up in the model itself: indexOfValue() finds nothing until the list
+                                        // is complete, which left it on "Off" whatever was saved.
+                                        currentIndex: Math.max(0, model.findIndex(m => m.value === options.startupMode))
                                         onActivated: options.startupMode = currentValue
                                     }
                                 }

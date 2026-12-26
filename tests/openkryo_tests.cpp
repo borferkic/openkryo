@@ -1017,6 +1017,28 @@ private slots:
         QCOMPARE(QFileInfo(path).size(), qint64(0));
     }
 
+    // A board that resets itself with the port still open forgets the TEC (seen on Windows, 2026-12-26).
+    void coolingIsSentAgainWhenTheBoardDropsIt() {
+        NEEDS_PTY();
+        FakeBoard board;
+        teachPowered(board);
+        Backend backend;
+        backend.setDevicePath(board.path());
+        backend.setPollInterval(50);
+        backend.start();
+        QTRY_COMPARE_WITH_TIMEOUT(backend.coolBlocker(), QString(), 3000);
+        backend.setCoolMode("quiet");
+        QTRY_COMPARE_WITH_TIMEOUT(board.requestsFor(CryoProtocol::TecDisable).size(), 1, 2000);
+        QTest::qWait(600);
+        QCOMPARE(board.requestsFor(CryoProtocol::TecDisable).size(), 1); // a board that cools is left alone
+        board.answer(CryoProtocol::Heartbeat, "9a600000"); // the same, with FailsafeActive
+        QTRY_COMPARE_WITH_TIMEOUT(board.requestsFor(CryoProtocol::TecDisable).size(), 2, 3000);
+        QVERIFY(backend.cooling());
+        // It never lets the TEC run: give up and say so.
+        QTRY_VERIFY_WITH_TIMEOUT(!backend.cooling(), 6000);
+        QCOMPARE(backend.coolStopReason(), QString("board"));
+    }
+
     void coolingStopsByItself() {
         NEEDS_PTY();
         FakeBoard board;
@@ -1404,6 +1426,18 @@ private slots:
         QCOMPARE(host.boardSource(), QString("superio"));
     }
 
+    void theProcessorLoadIsAPercentage() {
+#ifndef Q_OS_WIN
+        QSKIP("Windows only");
+#else
+        HostTemps host;
+        QVERIFY(qIsNaN(host.cpuLoad())); // a load needs two samples
+        QTest::qWait(300);
+        host.refresh();
+        QVERIFY(host.cpuLoad() >= 0 && host.cpuLoad() <= 100);
+#endif
+    }
+
     void restartSendsResetAndWarmsUpAgain() {
         NEEDS_PTY();
         FakeBoard board;
@@ -1416,6 +1450,34 @@ private slots:
         backend.resetBoard();
         QTRY_COMPARE_WITH_TIMEOUT(board.requestsFor(CryoProtocol::ResetBoard).size(), 1, 2000);
         QCOMPARE(backend.events().first().toMap().value("kind").toString(), QString("reset"));
+    }
+
+    // The chosen mode was saved, but the list opened on "Off" (seen on Windows, 2026-12-26).
+    void theOptionsPageShowsTheSavedStartupMode() {
+        QTemporaryDir dir;
+        Translator translator(dir.path() + "/language");
+        Theme theme(dir.path());
+        Backend backend;
+        for (const QString &mode : {QString("off"), QString("quiet"), QString("power"), QString("custom")}) {
+            QSettings().setValue("startupMode", mode);
+            Options options;
+            HostTemps host(dir.path());
+            QQmlApplicationEngine engine;
+            engine.rootContext()->setContextProperty("translator", &translator);
+            engine.rootContext()->setContextProperty("theme", &theme);
+            engine.rootContext()->setContextProperty("backend", &backend);
+            engine.rootContext()->setContextProperty("options", &options);
+            engine.rootContext()->setContextProperty("host", &host);
+            engine.rootContext()->setContextProperty("startHidden", false);
+            engine.load(QUrl("qrc:/Main.qml"));
+            QVERIFY(!engine.rootObjects().isEmpty());
+            auto *window = qobject_cast<QQuickWindow *>(engine.rootObjects().first());
+            QVERIFY(window);
+            auto *list = window->findChild<QQuickItem *>("startupMode");
+            QVERIFY(list);
+            QCOMPARE(list->property("currentValue").toString(), mode);
+        }
+        QSettings().remove("startupMode");
     }
 
     void windowLoadsAndAnswersTheKeyboard() {

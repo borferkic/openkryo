@@ -205,5 +205,8 @@
   "Clear the log?": "Ryd loggen?",
   "Every connection event is deleted, also from the file the service keeps. Export it first if you want a copy.": "Alle forbindelseshændelser slettes, også fra filen, som tjenesten gemmer. Eksportér den først, hvis du vil have en kopi.",
   "Mode when the system starts": "Tilstand når systemet starter",
-  "The service sets this mode as soon as the board is ready after the computer starts. It does not depend on the window.": "Tjenesten sætter denne tilstand, så snart kortet er klar efter computeren starter. Det afhænger ikke af vinduet."
+  "The service sets this mode as soon as the board is ready after the computer starts. It does not depend on the window.": "Tjenesten sætter denne tilstand, så snart kortet er klar efter computeren starter. Det afhænger ikke af vinduet.",
+  "CPU load": "CPU-belastning",
+  "How busy the processor is, all its cores together.": "Hvor travl processoren er, alle kerner tilsammen.",
+  "Stopped: the board keeps turning the TEC off. Look at Diagnostics.": "Stoppet: kortet slukker TEC'en igen og igen. Se Diagnostik."
 }
