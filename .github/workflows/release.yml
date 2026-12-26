@@ -1,7 +1,7 @@
 name: Release
 
-# Pushing a tag vX.Y.Z builds OpenKryo for Linux (Arch, like the test job) and Windows,
-# and publishes both in a GitHub Release.
+# The Linux branch's releases: pushing a tag vX.Y.Z builds OpenKryo for Linux (Arch, like the
+# test job) and publishes it. Windows has its own branch and its windows-vX.Y.Z tags.
 on:
   push:
     tags: ['v*']
@@ -28,35 +28,8 @@ jobs:
           name: linux
           path: openkryo-*-linux-x86_64.tar.gz
 
-  windows:
-    name: Windows x64
-    runs-on: windows-latest
-    steps:
-      - uses: actions/checkout@v4
-      - uses: jurplel/install-qt-action@v4
-        with:
-          version: '6.8.3'
-          arch: win64_mingw
-          modules: qtserialport
-          tools: 'tools_mingw1310'
-      - name: Build and bundle Qt
-        shell: pwsh
-        run: |
-          $env:PATH = "$env:IQTA_TOOLS\mingw1310_64\bin;$env:PATH"
-          cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Release
-          cmake --build build --target openkryo
-          $name = "openkryo-$($env:GITHUB_REF_NAME.TrimStart('v'))-windows-x64"
-          New-Item -ItemType Directory $name | Out-Null
-          Copy-Item build\openkryo.exe, LICENSE $name
-          windeployqt --qmldir src --no-translations "$name\openkryo.exe"
-          Compress-Archive $name "$name.zip"
-      - uses: actions/upload-artifact@v4
-        with:
-          name: windows
-          path: openkryo-*-windows-x64.zip
-
   release:
-    needs: [linux, windows]
+    needs: linux
     runs-on: ubuntu-latest
     steps:
       - uses: actions/download-artifact@v4
