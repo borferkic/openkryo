@@ -87,12 +87,8 @@
   "Relative humidity at the board. With the temperature it sets the dew point.": "Relativ luftfugtighed ved kortet. Sammen med temperaturen giver den dugpunktet.",
   "Dew point": "Dugpunkt",
   "Any surface colder than this gets wet.": "Enhver overflade koldere end dette bliver våd.",
-  "TEC temperature": "TEC-temperatur",
   "The cold plate the Peltier cells cool: the number the modes hold.": "Den kolde plade, Peltier-cellerne køler: den temperatur tilstandene holder.",
-  "Fan": "Blæser",
-  "The radiator fans plugged into the controller board.": "Radiatorblæserne tilsluttet controllerkortet.",
   "Pump": "Pumpe",
-  "The pump carries the Peltier's heat to the radiator. Cooling needs it turning.": "Pumpen fører Peltierens varme til radiatoren. Køling kræver, at den kører.",
   "Below the dew point: condensation": "Under dugpunktet: kondens",
   "Close to the dew point": "Tæt på dugpunktet",
   "Safely above the dew point": "Sikkert over dugpunktet",
@@ -111,7 +107,6 @@
   "Below the dew point. Only with the socket insulated.": "Under dugpunktet. Kun med isoleret sokkel.",
   "Tick \"Socket insulated\" below to enable it.": "Sæt flueben i \"Sokkel isoleret\" nedenfor for at slå den til.",
   "Socket insulated": "Sokkel isoleret",
-  "Status": "Status",
   "TEC": "TEC",
   "%1 V": "%1 V",
   "%1 A": "%1 A",
@@ -205,5 +200,11 @@
   "Clear the log?": "Ryd loggen?",
   "Every connection event is deleted, also from the file the service keeps. Export it first if you want a copy.": "Alle forbindelseshændelser slettes, også fra filen, som tjenesten gemmer. Eksportér den først, hvis du vil have en kopi.",
   "Mode when the system starts": "Tilstand når systemet starter",
-  "The service sets this mode as soon as the board is ready after the computer starts. It does not depend on the window.": "Tjenesten sætter denne tilstand, så snart kortet er klar efter computeren starter. Det afhænger ikke af vinduet."
+  "The service sets this mode as soon as the board is ready after the computer starts. It does not depend on the window.": "Tjenesten sætter denne tilstand, så snart kortet er klar efter computeren starter. Det afhænger ikke af vinduet.",
+  "CPU load": "CPU-belastning",
+  "How busy the processor is, all its cores together.": "Hvor travl processoren er, alle kerner tilsammen.",
+  "Stopped: the board keeps turning the TEC off. Look at Diagnostics.": "Stoppet: kortet slukker TEC'en igen og igen. Se Diagnostik.",
+  "TEC plate": "TEC-plade",
+  "Load %1 %": "Belastning %1 %",
+  "Target %1 °C": "Mål %1 °C"
 }

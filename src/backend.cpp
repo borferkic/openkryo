@@ -20,6 +20,9 @@ namespace {
 
 constexpr int kMissedBeatsBeforeSilent = 3;
 constexpr int kWarmupBeats = 3;
+constexpr int kIdleBeatsBeforeResume = 5; // long enough for a board that has just been told to cool
+constexpr int kMaxResumes = 3;
+constexpr int kSteadyBeats = 60;
 constexpr int kBusyRetryMs = 3000;
 constexpr int kFanMin = 30;
 constexpr int kFanMinCooling = 40; // Intel's own lowest duty
@@ -133,8 +136,44 @@ void Backend::sendTarget() {
     m_port.request(CryoProtocol::SetSetPointOffset, CryoProtocol::floatPayload(float(coolTarget() - m_dewPoint)));
 }
 
+// Everything a board needs to hear to cool; one that reset itself has forgotten all of it.
+void Backend::sendCooling() {
+    using namespace CryoProtocol;
+    sendTarget();
+    m_port.request(SetP, floatPayload(100.0f));
+    m_port.request(SetI, floatPayload(1.0f));
+    m_port.request(SetD, floatPayload(1.0f));
+    m_port.request(TecDisable, QByteArray("\x00\x00\x00\x00", 4));
+}
+
+// The board can reset itself without the port closing, and then rests while we think it cools.
+// Its own register says so. A board that keeps dropping the TEC has its reasons: after a few
+// tries it is left alone. OvercurrentTriggered can't tell, as it stays set after an old trip.
+void Backend::checkStillCooling() {
+    using namespace CryoProtocol;
+    const bool resting = hasFlag(m_register, FailsafeActive) || hasFlag(m_register, LowPowerEnabled);
+    if (!m_cooling || !resting) {
+        m_idleBeats = 0;
+        if (++m_steadyBeats >= kSteadyBeats)
+            m_resumes = 0;
+        return;
+    }
+    m_steadyBeats = 0;
+    if (++m_idleBeats < kIdleBeatsBeforeResume)
+        return;
+    m_idleBeats = 0;
+    if (m_resumes >= kMaxResumes || !coolBlocker().isEmpty())
+        return stopCooling(QStringLiteral("board"));
+    ++m_resumes;
+    sendPwm(SetFanPwm, m_fanPwm);
+    sendPwm(SetPumpPwm, m_pumpPwm);
+    sendCooling();
+    m_log.record(QStringLiteral("cooling"), QStringLiteral("the board had stopped the TEC: turned on again"));
+}
+
 void Backend::beginCooling(const QString &detail) {
     using namespace CryoProtocol;
+    m_idleBeats = m_steadyBeats = m_resumes = 0;
     if (m_fanPwm >= 0 && m_fanPwm < kFanMinCooling) {
         m_fanPwm = kFanMinCooling;
         sendPwm(SetFanPwm, m_fanPwm);
@@ -143,11 +182,7 @@ void Backend::beginCooling(const QString &detail) {
         m_pumpPwm = kPumpMinCooling;
         sendPwm(SetPumpPwm, m_pumpPwm);
     }
-    sendTarget();
-    m_port.request(SetP, floatPayload(100.0f));
-    m_port.request(SetI, floatPayload(1.0f));
-    m_port.request(SetD, floatPayload(1.0f));
-    m_port.request(TecDisable, QByteArray("\x00\x00\x00\x00", 4));
+    sendCooling();
     m_cooling = true;
     m_coolRemaining = m_coolTimed ? m_coolLimit : 0;
     m_coolStopReason.clear();
@@ -387,6 +422,7 @@ void Backend::onReplied(quint8 op, bool ok, const QByteArray &data, const QStrin
         }
         m_register = asUint(data);
         setState(QStringLiteral("online"));
+        checkStillCooling();
         break;
     case BoardTemp:
         m_boardTemp = asFloat(data);

@@ -3,6 +3,7 @@ import QtQuick.Controls
 import QtQuick.Controls.Material
 import QtQuick.Layouts
 import QtQuick.Effects
+import QtQuick.Shapes
 import QtQuick.Dialogs
 
 ApplicationWindow {
@@ -182,7 +183,8 @@ ApplicationWindow {
         "user": qsTr("Stopped."),
         "time": qsTr("Stopped at the time limit."),
         "pump": qsTr("Stopped: the pump stopped turning."),
-        "disconnected": qsTr("Stopped: the board disconnected.")
+        "disconnected": qsTr("Stopped: the board disconnected."),
+        "board": qsTr("Stopped: the board keeps turning the TEC off. Look at Diagnostics.")
     })
     function coolLine() {
         if (backend.cooling && backend.coolRemaining > 0)
@@ -298,6 +300,7 @@ ApplicationWindow {
         property string title
         property string icon
         property string hint
+        property string tip // a longer explanation, behind an info mark in the title
         Layout.fillWidth: true
         implicitHeight: cardColumn.implicitHeight + 28
         color: win.cardColor
@@ -315,6 +318,15 @@ ApplicationWindow {
                 Layout.fillWidth: true
                 Glyph { name: icon; tint: theme.accent; size: 18; visible: icon !== "" }
                 Label { text: title; font.bold: true; Layout.fillWidth: true; elide: Text.ElideRight }
+                Glyph {
+                    visible: tip !== ""
+                    name: "info"
+                    tint: win.dimColor
+                    size: 18
+                    ToolTip.visible: tip !== "" && tipHover.hovered
+                    ToolTip.text: tip
+                    HoverHandler { id: tipHover }
+                }
             }
             Label {
                 visible: hint !== ""
@@ -331,104 +343,176 @@ ApplicationWindow {
         }
     }
 
-    component Readout: Rectangle {
-        id: readout
+    // A stretch of a dial, in degrees along it.
+    component DialArc: ShapePath {
+        id: arc
+        property real start: 0
+        property real length: 270
+        property real radius: 96
+        strokeWidth: 14
+        fillColor: "transparent"
+        capStyle: ShapePath.FlatCap
+        PathAngleArc {
+            centerX: 115
+            centerY: 116
+            radiusX: arc.radius
+            radiusY: arc.radius
+            startAngle: 135 + arc.start
+            sweepAngle: arc.length
+        }
+    }
+
+    // One temperature as a dial, with the ranges to stay out of marked around it.
+    component Gauge: Item {
+        id: gauge
         property string title
-        property string value
-        property string icon
+        property string text
+        property string detail
         property string hint
+        property real value: NaN
+        property real from: 0
+        property real to: 100
         property color tint: theme.foreground
-        Layout.fillWidth: true
-        Layout.preferredHeight: 96
-        color: win.cardColor
-        radius: theme.radius
-        ToolTip.visible: hint !== "" && readoutHover.hovered
+        // The danger and the warning range, each as two values on the dial.
+        property var danger: [0, 0]
+        property var warning: [0, 0]
+        function sweep(v) { return isNaN(v) ? 0 : 270 * Math.max(0, Math.min(1, (v - from) / (to - from))) }
+        property real size: 1 // smaller on a narrow window
+        implicitWidth: 230 * size
+        implicitHeight: 212 * size
+        ToolTip.visible: hint !== "" && gaugeHover.hovered
         ToolTip.text: hint
         ToolTip.delay: 400
-        HoverHandler { id: readoutHover }
+        HoverHandler { id: gaugeHover }
 
-        RowLayout {
-            anchors.fill: parent
-            anchors.margins: 14
-            spacing: 12
-            Rectangle {
-                Layout.preferredWidth: 40
-                Layout.preferredHeight: 40
-                radius: 20
-                color: Qt.rgba(tint.r, tint.g, tint.b, 0.12)
-                Glyph { anchors.centerIn: parent; name: icon; tint: readout.tint; size: 22 }
+        Item {
+            width: 230
+            height: 212
+            scale: gauge.size
+            transformOrigin: Item.TopLeft
+            Shape {
+                anchors.fill: parent
+                preferredRendererType: Shape.CurveRenderer
+                DialArc { strokeColor: theme.colors.selection || win.dimColor }
+                DialArc { strokeColor: gauge.tint; length: gauge.sweep(gauge.value) }
+                DialArc {
+                    radius: 109
+                    strokeWidth: 4
+                    strokeColor: win.warnColor
+                    start: gauge.sweep(gauge.warning[0])
+                    length: gauge.sweep(gauge.warning[1]) - start
+                }
+                DialArc {
+                    radius: 109
+                    strokeWidth: 4
+                    strokeColor: win.badColor
+                    start: gauge.sweep(gauge.danger[0])
+                    length: gauge.sweep(gauge.danger[1]) - start
+                }
             }
-            ColumnLayout {
-                Layout.fillWidth: true
-                spacing: 2
+            Column {
+                y: 66
+                width: parent.width
                 Label {
-                    Layout.fillWidth: true
-                    text: title
-                    color: win.dimColor
+                    anchors.horizontalCenter: parent.horizontalCenter
+                    width: 160
+                    horizontalAlignment: Text.AlignHCenter
+                    text: gauge.title
+                    font.pixelSize: 16
+                    font.bold: true
                     elide: Text.ElideRight
                 }
                 Label {
                     objectName: "value"
-                    Layout.fillWidth: true
-                    text: value
-                    color: tint
-                    font.pixelSize: 26
-                    elide: Text.ElideRight
+                    anchors.horizontalCenter: parent.horizontalCenter
+                    text: gauge.text
+                    color: gauge.tint
+                    font.pixelSize: 38
+                    font.bold: true
                 }
+            }
+            Label {
+                y: 184
+                anchors.horizontalCenter: parent.horizontalCenter
+                text: gauge.detail
+                color: win.dimColor
             }
         }
     }
 
-    // One row of a PWM control: name, rpm, slider, percent and a Maximum button.
-    component PwmRow: RowLayout {
-        id: pwmRow
+    // A secondary reading: icon, name and value on one line.
+    component Reading: RowLayout {
+        id: readingRow
+        property string icon
+        property string title
+        property string value
+        property string hint
+        Layout.fillWidth: true
+        spacing: 8
+        ToolTip.visible: hint !== "" && readingHover.hovered
+        ToolTip.text: hint
+        ToolTip.delay: 400
+        HoverHandler { id: readingHover }
+        Glyph { name: readingRow.icon; tint: win.dimColor; size: 18 }
+        Label {
+            Layout.fillWidth: true
+            text: readingRow.title
+            color: win.dimColor
+            elide: Text.ElideRight
+        }
+        Label { objectName: "value"; text: readingRow.value; font.pixelSize: 17 }
+    }
+
+    // A PWM control: name, rpm and percent over a slider and a Maximum button.
+    component PwmControl: ColumnLayout {
+        id: pwm
         property string label
         property string icon
         property string sliderName
         property string percentName
         property string maxName
         property int duty: -1
-        property int rpm: 0
+        property string rpm
         property int low: 30
         property int fallback: 70
         signal setDuty(int percent)
         Layout.fillWidth: true
-        spacing: 12
-        Glyph { name: pwmRow.icon; tint: theme.accent; size: 22 }
-        ColumnLayout {
-            Layout.preferredWidth: 130
-            spacing: 0
-            Label { text: pwmRow.label; font.bold: true }
+        Layout.preferredWidth: 1 // equal halves
+        spacing: 0
+        RowLayout {
+            Layout.fillWidth: true
+            spacing: 10
+            Glyph { name: pwm.icon; tint: theme.accent; size: 20 }
+            Label { text: pwm.label; font.bold: true; Layout.fillWidth: true; elide: Text.ElideRight }
+            Label { objectName: "value"; text: pwm.rpm; color: win.dimColor }
             Label {
-                text: win.reading(win.online, qsTr("%1 rpm").arg(pwmRow.rpm))
-                color: win.dimColor
+                objectName: pwm.percentName
+                text: pwm.duty < 0 ? qsTr("Board decides") : qsTr("%1 %").arg(pwm.duty)
             }
         }
-        Slider {
-            objectName: pwmRow.sliderName
+        RowLayout {
             Layout.fillWidth: true
-            from: pwmRow.low
-            to: 100
-            stepSize: 5
-            snapMode: Slider.SnapAlways
-            value: pwmRow.duty < 0 ? pwmRow.fallback : pwmRow.duty
-            enabled: win.online
-            onMoved: pwmRow.setDuty(value)
-        }
-        Label {
-            objectName: pwmRow.percentName
-            Layout.preferredWidth: 120
-            text: pwmRow.duty < 0 ? qsTr("Board decides") : qsTr("%1 %").arg(pwmRow.duty)
-            color: win.dimColor
-        }
-        Button {
-            Material.accent: win.buttonColor
-            objectName: pwmRow.maxName
-            text: qsTr("Maximum")
-            enabled: win.online
-            highlighted: pwmRow.duty === 100
-            Material.roundedScale: theme.radius
-            onClicked: pwmRow.setDuty(100)
+            spacing: 10
+            Slider {
+                objectName: pwm.sliderName
+                Layout.fillWidth: true
+                from: pwm.low
+                to: 100
+                stepSize: 5
+                snapMode: Slider.SnapAlways
+                value: pwm.duty < 0 ? pwm.fallback : pwm.duty
+                enabled: win.online
+                onMoved: pwm.setDuty(value)
+            }
+            Button {
+                Material.accent: win.buttonColor
+                objectName: pwm.maxName
+                text: qsTr("Maximum")
+                enabled: win.online
+                highlighted: pwm.duty === 100
+                Material.roundedScale: theme.radius
+                onClicked: pwm.setDuty(100)
+            }
         }
     }
 
@@ -445,7 +529,12 @@ ApplicationWindow {
         readonly property bool usable: !locked && (mode === "off" || backend.cooling || backend.coolBlocker === "")
         objectName: "mode_" + mode
         Layout.fillWidth: true
-        Layout.preferredHeight: 172
+        Layout.preferredWidth: 1 // all the same width
+        Layout.preferredHeight: 74
+        ToolTip.visible: modeHover.hovered
+        ToolTip.text: detail
+        ToolTip.delay: 400
+        HoverHandler { id: modeHover }
         radius: theme.radius
         color: current ? Qt.rgba(theme.accent.r, theme.accent.g, theme.accent.b, 0.14) : win.cardColor
         border.width: current ? 2 : 1
@@ -453,25 +542,19 @@ ApplicationWindow {
         opacity: usable || current ? 1 : 0.45
         ColumnLayout {
             anchors.fill: parent
-            anchors.margins: 14
-            spacing: 6
+            anchors.margins: 11
+            spacing: 4
             RowLayout {
                 spacing: 8
-                Glyph { name: modeCard.icon; tint: modeCard.current ? theme.accent : theme.foreground; size: 22 }
+                Glyph { name: modeCard.icon; tint: modeCard.current ? theme.accent : theme.foreground; size: 18 }
                 Label { text: modeCard.title; font.bold: true; Layout.fillWidth: true; elide: Text.ElideRight }
             }
             Label {
-                text: modeCard.target
-                font.pixelSize: 20
-                color: modeCard.current ? theme.accent : theme.foreground
-            }
-            Label {
                 Layout.fillWidth: true
-                Layout.fillHeight: true
-                text: modeCard.detail
-                wrapMode: Text.Wrap
-                color: win.dimColor
                 elide: Text.ElideRight
+                text: modeCard.target
+                font.pixelSize: 18
+                color: modeCard.current ? theme.accent : theme.foreground
             }
         }
         MouseArea {
@@ -642,7 +725,7 @@ ApplicationWindow {
                             x: 20
                             y: 20
                             width: parent.width - 40
-                            spacing: 14
+                            spacing: 12
 
                             Rectangle {
                                 objectName: "message"
@@ -669,120 +752,101 @@ ApplicationWindow {
                                 }
                             }
 
-                            GridLayout {
-                                id: readouts
-                                Layout.fillWidth: true
-                                // As many columns as fit a whole reading: 4 on a wide window, down to 1 on a very narrow one.
-                                columns: Math.max(1, Math.min(4, Math.floor((width + columnSpacing) / (190 + columnSpacing))))
-                                columnSpacing: 12
-                                rowSpacing: 12
-                                Readout {
-                                    objectName: "cpuTemp"
-                                    icon: "diagnostics"
-                                    title: qsTr("CPU")
-                                    hint: qsTr("The processor package, from Linux (coretemp). TjMax is 105 °C.")
-                                    value: win.reading(!isNaN(host.cpuTemp), qsTr("%1 °C").arg(win.number(host.cpuTemp, 0)))
-                                    tint: host.cpuTemp >= 95 ? win.badColor : host.cpuTemp >= 85 ? win.warnColor : theme.foreground
-                                }
-                                Readout {
-                                    objectName: "motherboardTemp"
-                                    icon: "thermometer"
-                                    title: qsTr("Motherboard")
-                                    hint: host.boardSource === "acpi"
-                                          ? qsTr("From the ACPI thermal zone: an approximation. The motherboard's own sensor needs its Super I/O driver loaded.")
-                                          : qsTr("The motherboard's own sensor (Super I/O chip).")
-                                    value: win.reading(!isNaN(host.boardTemp), qsTr("%1 °C").arg(win.number(host.boardTemp, 0)))
-                                }
-                                Readout {
-                                    objectName: "boardTemp"
-                                    icon: "thermometer"
-                                    title: qsTr("Cryo board")
-                                    hint: qsTr("The controller board itself. Above about 60 °C it protects itself.")
-                                    value: win.reading(backend.hasReadings, qsTr("%1 °C").arg(win.number(backend.boardTemp, 1)))
-                                }
-                                Readout {
-                                    objectName: "humidity"
-                                    icon: "humidity"
-                                    title: qsTr("Humidity")
-                                    hint: qsTr("Relative humidity at the board. With the temperature it sets the dew point.")
-                                    value: win.reading(backend.hasReadings, qsTr("%1 %").arg(win.number(backend.humidity, 1)))
-                                }
-                                Readout {
-                                    objectName: "dewPoint"
-                                    icon: "dew"
-                                    title: qsTr("Dew point")
-                                    hint: qsTr("Any surface colder than this gets wet.")
-                                    value: win.reading(backend.hasReadings, qsTr("%1 °C").arg(win.number(backend.dewPoint, 1)))
-                                }
-                                Readout {
-                                    objectName: "tecTemp"
-                                    icon: "tec"
-                                    title: qsTr("TEC temperature")
-                                    hint: qsTr("The cold plate the Peltier cells cool: the number the modes hold.")
-                                    value: win.reading(backend.hasReadings && win.thermistorSeen, qsTr("%1 °C").arg(win.number(backend.tecTemp, 1)))
-                                    tint: backend.cooling ? theme.accent : theme.foreground
-                                }
-                                Readout {
-                                    objectName: "fan"
-                                    icon: "fan"
-                                    title: qsTr("Fan")
-                                    hint: qsTr("The radiator fans plugged into the controller board.")
-                                    value: win.reading(backend.hasReadings, qsTr("%1 rpm").arg(backend.fanRpm))
-                                }
-                                Readout {
-                                    objectName: "pump"
-                                    icon: "pump"
-                                    title: qsTr("Pump")
-                                    hint: qsTr("The pump carries the Peltier's heat to the radiator. Cooling needs it turning.")
-                                    value: win.reading(backend.hasReadings, qsTr("%1 rpm").arg(backend.pumpRpm))
-                                }
-                            }
-
-                            // Condensation is the way this cooler hurts a PC, so the margin gets its own line.
+                            // What matters most, large: the CPU, the TEC's cold plate, and between them how far
+                            // the plate is from the dew point, since condensation is how this cooler hurts a PC.
                             Rectangle {
-                                id: dewCard
-                                objectName: "dewMargin"
-                                visible: backend.hasReadings
-                                readonly property color tint: backend.dewMargin < 0 ? win.badColor : backend.dewMargin < 2 ? win.warnColor : win.goodColor
                                 Layout.fillWidth: true
-                                Layout.preferredHeight: 60
+                                implicitHeight: 216
                                 color: win.cardColor
                                 radius: theme.radius
                                 RowLayout {
                                     anchors.fill: parent
-                                    anchors.leftMargin: 14
-                                    anchors.rightMargin: 14
-                                    spacing: 12
-                                    Glyph { name: backend.dewMargin < 2 ? "warning" : "shield"; tint: dewCard.tint; size: 22 }
-                                    Label {
-                                        Layout.fillWidth: true
-                                        text: backend.dewMargin < 0 ? qsTr("Below the dew point: condensation")
-                                            : backend.dewMargin < 2 ? qsTr("Close to the dew point")
-                                            : qsTr("Safely above the dew point")
-                                        elide: Text.ElideRight
+                                    anchors.margins: 2
+                                    spacing: 0
+                                    Item { Layout.fillWidth: true }
+                                    Gauge {
+                                        size: overview.width < 690 ? 0.88 : 1
+                                        // Windows gives no CPU temperature: there the dial shows the load.
+                                        readonly property bool loadOnly: isNaN(host.cpuTemp) && !isNaN(host.cpuLoad)
+                                        objectName: "cpuTemp"
+                                        title: loadOnly ? qsTr("CPU load") : qsTr("CPU")
+                                        hint: loadOnly ? qsTr("How busy the processor is, all its cores together.")
+                                                       : qsTr("The processor package, from Linux (coretemp). TjMax is 105 °C.")
+                                        value: loadOnly ? host.cpuLoad : host.cpuTemp
+                                        from: loadOnly ? 0 : 20
+                                        to: loadOnly ? 100 : 105
+                                        warning: loadOnly ? [0, 0] : [85, 95]
+                                        danger: loadOnly ? [0, 0] : [95, 105]
+                                        text: loadOnly ? qsTr("%1 %").arg(win.number(host.cpuLoad, 0))
+                                                       : win.reading(!isNaN(host.cpuTemp), qsTr("%1 °C").arg(win.number(host.cpuTemp, 0)))
+                                        detail: loadOnly || isNaN(host.cpuLoad) ? "" : qsTr("Load %1 %").arg(win.number(host.cpuLoad, 0))
+                                        tint: host.cpuTemp >= 95 ? win.badColor : host.cpuTemp >= 85 ? win.warnColor : theme.foreground
                                     }
-                                    Label {
-                                        objectName: "dewMarginValue"
-                                        text: qsTr("%1 °C").arg(win.number(backend.dewMargin, 1))
-                                        color: dewCard.tint
-                                        font.pixelSize: 20
-                                        font.bold: true
+                                    Item { Layout.fillWidth: true }
+                                    ColumnLayout {
+                                        id: dewCard
+                                        objectName: "dewMargin"
+                                        visible: backend.hasReadings
+                                        readonly property color tint: backend.dewMargin < 0 ? win.badColor : backend.dewMargin < 2 ? win.warnColor : win.goodColor
+                                        Layout.maximumWidth: 130
+                                        spacing: 4
+                                        Glyph {
+                                            Layout.alignment: Qt.AlignHCenter
+                                            name: backend.dewMargin < 2 ? "warning" : "shield"
+                                            tint: dewCard.tint
+                                            size: 28
+                                        }
+                                        Label {
+                                            objectName: "dewMarginValue"
+                                            Layout.alignment: Qt.AlignHCenter
+                                            text: qsTr("%1 °C").arg(win.number(backend.dewMargin, 1))
+                                            color: dewCard.tint
+                                            font.pixelSize: 26
+                                            font.bold: true
+                                        }
+                                        Label {
+                                            Layout.preferredWidth: 130
+                                            horizontalAlignment: Text.AlignHCenter
+                                            wrapMode: Text.Wrap
+                                            text: backend.dewMargin < 0 ? qsTr("Below the dew point: condensation")
+                                                : backend.dewMargin < 2 ? qsTr("Close to the dew point")
+                                                : qsTr("Safely above the dew point")
+                                        }
+                                        Label {
+                                            Layout.alignment: Qt.AlignHCenter
+                                            text: backend.dewReference === "tec" ? qsTr("at the TEC") : qsTr("at the board")
+                                            color: win.dimColor
+                                        }
                                     }
-                                    Label {
-                                        text: backend.dewReference === "tec" ? qsTr("at the TEC") : qsTr("at the board")
-                                        color: win.dimColor
+                                    Item { Layout.fillWidth: true }
+                                    Gauge {
+                                        size: overview.width < 690 ? 0.88 : 1
+                                        readonly property bool seen: backend.hasReadings && win.thermistorSeen
+                                        objectName: "tecTemp"
+                                        title: qsTr("TEC plate")
+                                        hint: qsTr("The cold plate the Peltier cells cool: the number the modes hold.")
+                                        value: seen ? backend.tecTemp : NaN
+                                        to: 50
+                                        danger: backend.hasReadings ? [0, backend.dewPoint] : [0, 0]
+                                        warning: backend.hasReadings ? [backend.dewPoint, backend.dewPoint + 2] : [0, 0]
+                                        text: win.reading(seen, qsTr("%1 °C").arg(win.number(backend.tecTemp, 1)))
+                                        detail: backend.cooling ? qsTr("Target %1 °C").arg(win.number(backend.coolTarget, 1)) : qsTr("TEC off")
+                                        tint: seen && backend.tecTemp < backend.dewPoint ? win.badColor
+                                            : backend.cooling ? theme.accent : theme.foreground
                                     }
+                                    Item { Layout.fillWidth: true }
                                 }
                             }
 
                             Card {
                                 icon: "cooling"
                                 title: qsTr("Cooling mode")
-                                hint: qsTr("Quiet and Power follow the dew point on their own, so nothing condenses. Changing mode keeps the TEC on and only moves its target.")
+                                tip: qsTr("Quiet and Power follow the dew point on their own, so nothing condenses. Changing mode keeps the TEC on and only moves its target.")
+                                     + "\n\n" + qsTr("The TEC turns off by itself if the pump stops, the board disconnects or OpenKryo closes. Space turns it off at any time.")
                                 GridLayout {
                                     Layout.fillWidth: true
                                     // Five modes in a row when each gets room for its name, else three or two a row.
-                                    columns: width >= 5 * 170 + 4 * columnSpacing ? 5 : width >= 3 * 170 + 2 * columnSpacing ? 3 : 2
+                                    columns: width >= 5 * 145 + 4 * columnSpacing ? 5 : width >= 3 * 145 + 2 * columnSpacing ? 3 : 2
                                     columnSpacing: 10
                                     rowSpacing: 10
                                     ModeCard {
@@ -848,6 +912,15 @@ ApplicationWindow {
                                         text: qsTr("%1 °C").arg(win.number(customSlider.value, 1))
                                         font.pixelSize: 18
                                     }
+                                    CheckBox {
+                                            objectName: "insulated"
+                                            text: qsTr("Socket insulated")
+                                            checked: backend.socketInsulated
+                                            onToggled: backend.socketInsulated = checked
+                                            ToolTip.visible: hovered
+                                            ToolTip.text: qsTr("Remembered between runs. Untick it whenever the insulation comes off.")
+                                            ToolTip.delay: 400
+                                        }
                                 }
                                 Label {
                                     objectName: "customWarning"
@@ -858,100 +931,104 @@ ApplicationWindow {
                                     wrapMode: Text.Wrap
                                     color: win.badColor
                                 }
-                                RowLayout {
+                                Label {
+                                    objectName: "coolLine"
                                     Layout.fillWidth: true
-                                    spacing: 10
-                                    CheckBox {
-                                        objectName: "insulated"
-                                        text: qsTr("Socket insulated")
-                                        checked: backend.socketInsulated
-                                        onToggled: backend.socketInsulated = checked
-                                    }
-                                    Label {
-                                        Layout.fillWidth: true
-                                        text: qsTr("Remembered between runs. Untick it whenever the insulation comes off.")
-                                        wrapMode: Text.Wrap
-                                        color: win.dimColor
-                                    }
-                                }
-                            }
-
-                            // The status line and the TEC's supply sit side by side in two cards,
-                            // so the text never runs into the numbers, whatever the width.
-                            RowLayout {
-                                Layout.fillWidth: true
-                                spacing: 14
-                                Card {
-                                    Layout.fillHeight: true
-                                    icon: "info"
-                                    title: qsTr("Status")
-                                    Label {
-                                        objectName: "coolLine"
-                                        Layout.fillWidth: true
-                                        text: win.coolLine()
-                                        wrapMode: Text.Wrap
-                                        color: backend.cooling ? theme.accent : (backend.coolBlocker !== "" ? win.warnColor : theme.foreground)
-                                    }
-                                    Label {
-                                        Layout.fillWidth: true
-                                        text: qsTr("The TEC turns off by itself if the pump stops, the board disconnects or OpenKryo closes. Space turns it off at any time.")
-                                        wrapMode: Text.Wrap
-                                        color: win.dimColor
-                                    }
-                                }
-                                Rectangle {
-                                    objectName: "tecPower"
-                                    // As tall as the Status card beside it.
-                                    Layout.fillHeight: true
-                                    Layout.preferredWidth: 130
-                                    implicitHeight: tecPowerColumn.implicitHeight + 28
-                                    color: win.cardColor
-                                    radius: theme.radius
-                                    ColumnLayout {
-                                        id: tecPowerColumn
-                                        anchors.left: parent.left
-                                        anchors.right: parent.right
-                                        anchors.top: parent.top
-                                        anchors.margins: 14
-                                        spacing: 4
-                                        RowLayout {
-                                            spacing: 8
-                                            Glyph { name: "tec"; tint: theme.accent; size: 18 }
-                                            Label { text: qsTr("TEC"); font.bold: true }
-                                        }
-                                        Label { text: qsTr("%1 V").arg(win.number(backend.tecVoltage, 1)); font.pixelSize: 18 }
-                                        Label { text: qsTr("%1 A").arg(win.number(backend.tecCurrent, 1)); font.pixelSize: 18 }
-                                    }
+                                    text: win.coolLine()
+                                    wrapMode: Text.Wrap
+                                    color: backend.cooling ? theme.accent : (backend.coolBlocker !== "" ? win.warnColor : win.dimColor)
                                 }
                             }
 
                             Card {
                                 icon: "fan"
                                 title: qsTr("Fans and pump")
-                                hint: qsTr("Until you move a slider, the board runs its own curve. While the TEC is on, the fans stay at 40 % or more and the pump at 80 % or more: they carry the Peltier's heat away.")
-                                PwmRow {
-                                    label: qsTr("Fans")
-                                    icon: "fan"
-                                    sliderName: "fanSlider"
-                                    percentName: "fanPwm"
-                                    maxName: "fanMax"
-                                    duty: backend.fanPwm
-                                    rpm: backend.fanRpm
-                                    low: 30
-                                    fallback: 70
-                                    onSetDuty: percent => backend.setFanPwm(percent)
+                                tip: qsTr("Until you move a slider, the board runs its own curve. While the TEC is on, the fans stay at 40 % or more and the pump at 80 % or more: they carry the Peltier's heat away.")
+                                RowLayout {
+                                    Layout.fillWidth: true
+                                    spacing: 28
+                                    PwmControl {
+                                        objectName: "fan"
+                                        label: qsTr("Fans")
+                                        icon: "fan"
+                                        sliderName: "fanSlider"
+                                        percentName: "fanPwm"
+                                        maxName: "fanMax"
+                                        duty: backend.fanPwm
+                                        rpm: win.reading(backend.hasReadings, qsTr("%1 rpm").arg(backend.fanRpm))
+                                        low: 30
+                                        fallback: 70
+                                        onSetDuty: percent => backend.setFanPwm(percent)
+                                    }
+                                    PwmControl {
+                                        objectName: "pump"
+                                        label: qsTr("Pump")
+                                        icon: "pump"
+                                        sliderName: "pumpSlider"
+                                        percentName: "pumpPwm"
+                                        maxName: "pumpMax"
+                                        duty: backend.pumpPwm
+                                        rpm: win.reading(backend.hasReadings, qsTr("%1 rpm").arg(backend.pumpRpm))
+                                        low: 50
+                                        fallback: 80
+                                        onSetDuty: percent => backend.setPumpPwm(percent)
+                                    }
                                 }
-                                PwmRow {
-                                    label: qsTr("Pump")
-                                    icon: "pump"
-                                    sliderName: "pumpSlider"
-                                    percentName: "pumpPwm"
-                                    maxName: "pumpMax"
-                                    duty: backend.pumpPwm
-                                    rpm: backend.pumpRpm
-                                    low: 50
-                                    fallback: 80
-                                    onSetDuty: percent => backend.setPumpPwm(percent)
+                            }
+
+                            Rectangle {
+                                Layout.fillWidth: true
+                                implicitHeight: readings.implicitHeight + 20
+                                color: win.cardColor
+                                radius: theme.radius
+                                GridLayout {
+                                    id: readings
+                                    anchors.left: parent.left
+                                    anchors.right: parent.right
+                                    anchors.verticalCenter: parent.verticalCenter
+                                    anchors.margins: 14
+                                    // All five in a row when their names fit, else three or two a row.
+                                    columns: width >= 1000 ? 5 : width >= 700 ? 3 : 2
+                                    columnSpacing: 28
+                                    rowSpacing: 10
+                                    uniformCellWidths: true
+                                    Reading {
+                                        objectName: "humidity"
+                                        icon: "humidity"
+                                        title: qsTr("Humidity")
+                                        hint: qsTr("Relative humidity at the board. With the temperature it sets the dew point.")
+                                        value: win.reading(backend.hasReadings, qsTr("%1 %").arg(win.number(backend.humidity, 1)))
+                                    }
+                                    Reading {
+                                        objectName: "dewPoint"
+                                        icon: "dew"
+                                        title: qsTr("Dew point")
+                                        hint: qsTr("Any surface colder than this gets wet.")
+                                        value: win.reading(backend.hasReadings, qsTr("%1 °C").arg(win.number(backend.dewPoint, 1)))
+                                    }
+                                    Reading {
+                                        objectName: "tecPower"
+                                        icon: "tec"
+                                        title: qsTr("TEC")
+                                        value: win.reading(backend.hasReadings, qsTr("%1 V").arg(win.number(backend.tecVoltage, 1))
+                                               + " · " + qsTr("%1 A").arg(win.number(backend.tecCurrent, 1)))
+                                    }
+                                    Reading {
+                                        objectName: "motherboardTemp"
+                                        icon: "thermometer"
+                                        title: qsTr("Motherboard")
+                                        hint: host.boardSource === "acpi"
+                                              ? qsTr("From the ACPI thermal zone: an approximation. The motherboard's own sensor needs its Super I/O driver loaded.")
+                                              : qsTr("The motherboard's own sensor (Super I/O chip).")
+                                        value: win.reading(!isNaN(host.boardTemp), qsTr("%1 °C").arg(win.number(host.boardTemp, 0)))
+                                    }
+                                    Reading {
+                                        objectName: "boardTemp"
+                                        icon: "thermometer"
+                                        title: qsTr("Cryo board")
+                                        hint: qsTr("The controller board itself. Above about 60 °C it protects itself.")
+                                        value: win.reading(backend.hasReadings, qsTr("%1 °C").arg(win.number(backend.boardTemp, 1)))
+                                    }
                                 }
                             }
 
@@ -1306,7 +1383,9 @@ ApplicationWindow {
                                             { value: "insulated", text: qsTr("Kryo") },
                                             { value: "custom", text: qsTr("Custom") }
                                         ].filter(m => m.value !== "insulated" || backend.socketInsulated || options.startupMode === "insulated")
-                                        currentIndex: Math.max(0, indexOfValue(options.startupMode))
+                                        // Looked up in the model itself: indexOfValue() finds nothing until the list
+                                        // is complete, which left it on "Off" whatever was saved.
+                                        currentIndex: Math.max(0, model.findIndex(m => m.value === options.startupMode))
                                         onActivated: options.startupMode = currentValue
                                     }
                                 }

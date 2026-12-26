@@ -77,6 +77,13 @@ void Tray::writeStatus() {
 }
 
 void Tray::writeStatusFile(const Backend *backend, const HostTemps *host, QByteArray &last, qint64 &lastAt) {
+#ifdef Q_OS_WIN
+    // Only the Omarchy bar widget reads this file. On Linux it lives in memory; here it was on
+    // disk, and on a busy one each write held up the heartbeat long enough for the board to
+    // reset itself every few seconds (seen 2026-12-26).
+    Q_UNUSED(backend) Q_UNUSED(host) Q_UNUSED(last) Q_UNUSED(lastAt)
+    return;
+#endif
     const Backend *m_backend = backend;
     const HostTemps *m_host = host;
     QByteArray &m_lastStatus = last;

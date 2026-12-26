@@ -1,10 +1,11 @@
 name: Release
 
-# Pushing a tag vX.Y.Z builds OpenKryo for Linux (Arch, like the test job) and Windows,
-# and publishes both in a GitHub Release.
+# Pushing a tag vX.Y.Z builds OpenKryo for Linux (Arch, like the test job) and publishes it;
+# a tag windows-vX.Y.Z does the same for Windows. The Linux app's update check reads only the
+# vX.Y.Z tags. Every branch carries this same file.
 on:
   push:
-    tags: ['v*']
+    tags: ['v*', 'windows-v*']
 
 permissions:
   contents: write
@@ -12,6 +13,7 @@ permissions:
 jobs:
   linux:
     name: Linux x86_64
+    if: startsWith(github.ref_name, 'v')
     runs-on: ubuntu-latest
     container: archlinux:latest
     steps:
@@ -30,6 +32,7 @@ jobs:
 
   windows:
     name: Windows x64
+    if: startsWith(github.ref_name, 'windows-v')
     runs-on: windows-latest
     steps:
       - uses: actions/checkout@v4
@@ -45,7 +48,7 @@ jobs:
           $env:PATH = "$env:IQTA_TOOLS\mingw1310_64\bin;$env:PATH"
           cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Release
           cmake --build build --target openkryo
-          $name = "openkryo-$($env:GITHUB_REF_NAME.TrimStart('v'))-windows-x64"
+          $name = "openkryo-$($env:GITHUB_REF_NAME -replace '^windows-v', '')-windows-x64"
           New-Item -ItemType Directory $name | Out-Null
           Copy-Item build\openkryo.exe, LICENSE $name
           windeployqt --qmldir src --no-translations "$name\openkryo.exe"
@@ -57,6 +60,8 @@ jobs:
 
   release:
     needs: [linux, windows]
+    # One of the two is always skipped.
+    if: ${{ !cancelled() && !failure() }}
     runs-on: ubuntu-latest
     steps:
       - uses: actions/download-artifact@v4
@@ -65,4 +70,9 @@ jobs:
       - name: Publish
         env:
           GH_TOKEN: ${{ github.token }}
-        run: gh release create "$GITHUB_REF_NAME" openkryo-* -R "$GITHUB_REPOSITORY" --title "OpenKryo ${GITHUB_REF_NAME#v}" --generate-notes
+        run: |
+          case "$GITHUB_REF_NAME" in
+            windows-v*) set -- --title "OpenKryo ${GITHUB_REF_NAME#windows-v} for Windows" --latest=false ;;
+            *) set -- --title "OpenKryo ${GITHUB_REF_NAME#v}" ;;
+          esac
+          gh release create "$GITHUB_REF_NAME" openkryo-* -R "$GITHUB_REPOSITORY" --generate-notes "$@"
