@@ -17,7 +17,8 @@ $ErrorActionPreference = 'Continue'
 "reading: $(& "$app\openkryo-sensor.exe" --once 2>&1)"
 $ErrorActionPreference = 'Stop'
 
-# With only Windows on the PATH, so a missing Qt file shows.
+# With no trace of the machine's own Qt, so a missing file shows.
+Remove-Item Env:QT_PLUGIN_PATH, Env:QML2_IMPORT_PATH, Env:QT_ROOT_DIR -ErrorAction SilentlyContinue
 $env:PATH = "$env:SystemRoot\System32;$env:SystemRoot"
 $window = Start-Process "$app\openkryo.exe" -PassThru
 Start-Sleep 8
@@ -31,3 +32,4 @@ Start-Process "$app\unins000.exe" '/VERYSILENT /SUPPRESSMSGBOXES /NORESTART' -Wa
 for ($i = 0; $i -lt 30 -and (Test-Path "$app\openkryo.exe"); ++$i) { Start-Sleep 1 }
 Assert (-not (Test-Path "$app\openkryo.exe")) 'uninstalls'
 Assert (-not (Get-Service OpenKryoSensor -ErrorAction SilentlyContinue)) 'removes the service'
+exit 0 # not the exit code of the reading above
