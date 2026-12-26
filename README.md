@@ -17,7 +17,7 @@
 
 **A Linux and Windows app for the Cooler Master ML360 Sub-Zero / Intel Cryo Cooling controller: it watches the board and the PC's temperatures, runs the TEC in cooling modes that follow the dew point, and controls the fans and the pump, without the Intel Cryo app.**
 
-Latest release: `1.4.0`, for Linux and Windows. Download it from [Releases](https://github.com/borferkic/openkryo/releases): `openkryo-<version>-linux-x86_64.tar.gz` or `openkryo-<version>-windows-x64.zip`.
+Latest release: `1.4.1` for Windows, `1.4.0` for Linux. Download it from [Releases](https://github.com/borferkic/openkryo/releases): `openkryo-<version>-linux-x86_64.tar.gz` or `openkryo-<version>-windows-x64.zip`.
 
 <div align="center">
   <img alt="Overview with live readings from the Cryo board" src="docs/images/overview.png" width="520" />
@@ -153,7 +153,7 @@ Building needs a C++17 compiler, CMake 3.21 or later, and the Qt 6 development p
 What works the same: the board readings, the cooling modes, fans and pump, the tray icon and starting at login.
 What is Linux only: the Omarchy bar widget, the PC's CPU and motherboard temperatures (they come from Linux hwmon), and `Check for updates` (download the new zip from Releases instead).
 
-The Windows build uses Qt 6 with Qt Serial Port and MinGW; `.github/workflows/release.yml` builds both zips when a `v*` tag is pushed.
+The Windows build uses Qt 6 with Qt Serial Port and MinGW; `.github/workflows/release.yml` builds the zip when a `windows-v*` tag is pushed on the `windows` branch.
 
 ## Project structure
 
@@ -191,7 +191,7 @@ If you like OpenKryo and find it useful, you can support its development through
 
 **Una app de Linux y Windows para el controlador Cooler Master ML360 Sub-Zero / Intel Cryo Cooling: vigila la placa y las temperaturas del PC, hace funcionar el TEC en modos de refrigeración que siguen el punto de condensación y controla los ventiladores y la bomba, sin la app Intel Cryo.**
 
-Última versión: `1.4.0`, para Linux y Windows. Descárgala desde [Releases](https://github.com/borferkic/openkryo/releases): `openkryo-<versión>-linux-x86_64.tar.gz` o `openkryo-<versión>-windows-x64.zip`.
+Última versión: `1.4.1` para Windows, `1.4.0` para Linux. Descárgala desde [Releases](https://github.com/borferkic/openkryo/releases): `openkryo-<versión>-linux-x86_64.tar.gz` o `openkryo-<versión>-windows-x64.zip`.
 
 ### Funcionalidades
 
@@ -294,7 +294,7 @@ Para compilar se necesita un compilador de C++17, CMake 3.21 o posterior y los p
 Funciona igual: las lecturas de la placa, los modos de refrigeración, ventiladores y bomba, el icono de la bandeja y el inicio con la sesión.
 Solo en Linux: el widget de la barra de Omarchy, las temperaturas de CPU y placa base del PC (vienen de hwmon de Linux) y `Buscar actualizaciones` (en Windows se descarga el zip nuevo desde Releases).
 
-La versión de Windows usa Qt 6 con Qt Serial Port y MinGW; `.github/workflows/release.yml` compila los dos paquetes al subir una etiqueta `v*`.
+La versión de Windows usa Qt 6 con Qt Serial Port y MinGW; `.github/workflows/release.yml` compila el zip al subir una etiqueta `windows-v*` en la rama `windows`.
 
 ### Licencia y contribuciones
 

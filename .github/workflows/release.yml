@@ -1,33 +1,16 @@
 name: Release
 
-# Pushing a tag vX.Y.Z builds OpenKryo for Linux (Arch, like the test job) and Windows,
-# and publishes both in a GitHub Release.
+# The Windows branch's releases: pushing a tag windows-vX.Y.Z builds the Windows zip and
+# publishes it. Linux has its own branch and its vX.Y.Z tags, which are the ones the Linux
+# app's update check reads.
 on:
   push:
-    tags: ['v*']
+    tags: ['windows-v*']
 
 permissions:
   contents: write
 
 jobs:
-  linux:
-    name: Linux x86_64
-    runs-on: ubuntu-latest
-    container: archlinux:latest
-    steps:
-      - run: pacman -Syu --noconfirm --needed git base-devel cmake ninja qt6-base qt6-declarative qt6-svg
-      - uses: actions/checkout@v4
-      - name: Build and install into a staging dir
-        run: |
-          cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Release -DCMAKE_INSTALL_PREFIX=/usr
-          cmake --build build
-          DESTDIR="$PWD/stage" cmake --install build
-          tar -C stage -czf "openkryo-${GITHUB_REF_NAME#v}-linux-x86_64.tar.gz" .
-      - uses: actions/upload-artifact@v4
-        with:
-          name: linux
-          path: openkryo-*-linux-x86_64.tar.gz
-
   windows:
     name: Windows x64
     runs-on: windows-latest
@@ -45,7 +28,7 @@ jobs:
           $env:PATH = "$env:IQTA_TOOLS\mingw1310_64\bin;$env:PATH"
           cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Release
           cmake --build build --target openkryo
-          $name = "openkryo-$($env:GITHUB_REF_NAME.TrimStart('v'))-windows-x64"
+          $name = "openkryo-$($env:GITHUB_REF_NAME -replace '^windows-v', '')-windows-x64"
           New-Item -ItemType Directory $name | Out-Null
           Copy-Item build\openkryo.exe, LICENSE $name
           windeployqt --qmldir src --no-translations "$name\openkryo.exe"
@@ -56,7 +39,7 @@ jobs:
           path: openkryo-*-windows-x64.zip
 
   release:
-    needs: [linux, windows]
+    needs: windows
     runs-on: ubuntu-latest
     steps:
       - uses: actions/download-artifact@v4
@@ -65,4 +48,4 @@ jobs:
       - name: Publish
         env:
           GH_TOKEN: ${{ github.token }}
-        run: gh release create "$GITHUB_REF_NAME" openkryo-* -R "$GITHUB_REPOSITORY" --title "OpenKryo ${GITHUB_REF_NAME#v}" --generate-notes
+        run: gh release create "$GITHUB_REF_NAME" openkryo-* -R "$GITHUB_REPOSITORY" --title "OpenKryo ${GITHUB_REF_NAME#windows-v} for Windows" --generate-notes --latest=false
