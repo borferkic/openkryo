@@ -5,14 +5,14 @@
 
 // The PC's own temperatures, from Linux hwmon: the CPU package (coretemp) and the
 // motherboard (its Super I/O chip, or the ACPI thermal zone when no driver is loaded).
-// On Windows: only the CPU's load.
+// And the CPU's load, which is all that is read on Windows.
 class HostTemps : public QObject {
     Q_OBJECT
     Q_PROPERTY(double cpuTemp READ cpuTemp NOTIFY changed)
     Q_PROPERTY(double boardTemp READ boardTemp NOTIFY changed)
     // "superio", "acpi" or "" when nothing reports the board.
     Q_PROPERTY(QString boardSource READ boardSource NOTIFY changed)
-    // Percent of all cores together; NaN where it isn't read (Linux).
+    // Percent of all cores together; NaN until there are two samples.
     Q_PROPERTY(double cpuLoad READ cpuLoad NOTIFY changed)
 public:
     explicit HostTemps(const QString &root = QStringLiteral("/sys/class/hwmon"), QObject *parent = nullptr);
@@ -33,8 +33,6 @@ private:
     double m_board = qQNaN();
     QString m_boardSource;
     double m_load = qQNaN();
-#ifdef Q_OS_WIN
     double readLoad();
-    quint64 m_idle = 0, m_total = 0;
-#endif
+    qint64 m_idle = 0, m_total = 0;
 };

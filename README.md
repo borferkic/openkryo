@@ -30,7 +30,7 @@ Latest release: `1.4.2` for Windows, `1.4.0` for Linux. Download it from [Releas
 ## Features
 
 - **Readings**
-  - CPU and motherboard temperatures from Linux, and the Cryo board's own temperature, humidity, dew point, TEC temperature, fan and pump speed.
+  - CPU load, CPU and motherboard temperatures (the temperatures only on Linux), and the Cryo board's own temperature, humidity, dew point, TEC temperature, fan and pump speed.
   - How far the cold plate is from the dew point, in green, orange or red.
 - **Cooling modes**
   - `Off`: the pump and fans cool like an ordinary liquid cooler.
@@ -153,7 +153,7 @@ Building needs a C++17 compiler, CMake 3.21 or later, and the Qt 6 development p
 What works the same: the board readings, the cooling modes, fans and pump, the tray icon and starting at login.
 What is Linux only: the Omarchy bar widget, the PC's CPU and motherboard temperatures (they come from Linux hwmon), and `Check for updates` (download the new zip from Releases instead).
 
-The Windows build uses Qt 6 with Qt Serial Port and MinGW; `.github/workflows/release.yml` builds the zip when a `windows-v*` tag is pushed on the `windows` branch.
+The Windows build uses Qt 6 with Qt Serial Port and MinGW; `.github/workflows/release.yml` builds the zip when a `windows-v*` tag is pushed, and the Linux package when a `v*` tag is.
 
 ## Project structure
 
@@ -196,7 +196,7 @@ If you like OpenKryo and find it useful, you can support its development through
 ### Funcionalidades
 
 - **Lecturas**
-  - Temperaturas de la CPU y la placa base desde Linux, y de la propia placa Cryo: temperatura, humedad, punto de condensación, temperatura del TEC y velocidad de ventiladores y bomba.
+  - Carga de la CPU, temperaturas de la CPU y la placa base (las temperaturas, solo en Linux), y de la propia placa Cryo: temperatura, humedad, punto de condensación, temperatura del TEC y velocidad de ventiladores y bomba.
   - Lo lejos que está la placa fría del punto de condensación, en verde, naranja o rojo.
 - **Modos de refrigeración**
   - `Apagado`: la bomba y los ventiladores enfrían como una refrigeración líquida normal.
@@ -294,7 +294,7 @@ Para compilar se necesita un compilador de C++17, CMake 3.21 o posterior y los p
 Funciona igual: las lecturas de la placa, los modos de refrigeración, ventiladores y bomba, el icono de la bandeja y el inicio con la sesión.
 Solo en Linux: el widget de la barra de Omarchy, las temperaturas de CPU y placa base del PC (vienen de hwmon de Linux) y `Buscar actualizaciones` (en Windows se descarga el zip nuevo desde Releases).
 
-La versión de Windows usa Qt 6 con Qt Serial Port y MinGW; `.github/workflows/release.yml` compila el zip al subir una etiqueta `windows-v*` en la rama `windows`.
+La versión de Windows usa Qt 6 con Qt Serial Port y MinGW; `.github/workflows/release.yml` compila el zip al subir una etiqueta `windows-v*`, y el paquete de Linux al subir una `v*`.
 
 ### Licencia y contribuciones
 

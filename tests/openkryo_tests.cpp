@@ -1427,15 +1427,11 @@ private slots:
     }
 
     void theProcessorLoadIsAPercentage() {
-#ifndef Q_OS_WIN
-        QSKIP("Windows only");
-#else
         HostTemps host;
         QVERIFY(qIsNaN(host.cpuLoad())); // a load needs two samples
         QTest::qWait(300);
         host.refresh();
         QVERIFY(host.cpuLoad() >= 0 && host.cpuLoad() <= 100);
-#endif
     }
 
     void restartSendsResetAndWarmsUpAgain() {
@@ -1458,7 +1454,7 @@ private slots:
         Translator translator(dir.path() + "/language");
         Theme theme(dir.path());
         Backend backend;
-        for (const QString &mode : {QString("off"), QString("quiet"), QString("power"), QString("custom")}) {
+        for (const QString &mode : {QString("off"), QString("quiet"), QString("power"), QString("insulated"), QString("custom")}) {
             QSettings().setValue("startupMode", mode);
             Options options;
             HostTemps host(dir.path());

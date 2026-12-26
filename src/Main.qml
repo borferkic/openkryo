@@ -687,7 +687,6 @@ ApplicationWindow {
                                 }
                                 Readout {
                                     objectName: "cpuLoad"
-                                    visible: Qt.platform.os === "windows"
                                     icon: "diagnostics"
                                     title: qsTr("CPU load")
                                     hint: qsTr("How busy the processor is, all its cores together.")
