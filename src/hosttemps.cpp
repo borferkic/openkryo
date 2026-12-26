@@ -3,7 +3,14 @@
 #include <QDir>
 #include <QFile>
 
+#ifdef Q_OS_WIN
+#include <windows.h>
+#endif
+
 namespace {
+#ifdef Q_OS_WIN
+quint64 ticks(const FILETIME &t) { return (quint64(t.dwHighDateTime) << 32) | t.dwLowDateTime; }
+#endif
 QString readLine(const QString &path) {
     QFile f(path);
     return f.open(QIODevice::ReadOnly) ? QString::fromUtf8(f.readAll()).trimmed() : QString();
@@ -54,11 +61,33 @@ void HostTemps::refresh() {
     }
     const double board = qIsNaN(superio) ? acpi : superio;
     const QString source = !qIsNaN(superio) ? "superio" : !qIsNaN(acpi) ? "acpi" : "";
+    double load = qQNaN();
+#ifdef Q_OS_WIN
+    if (m_root == QLatin1String("/sys/class/hwmon")) // the tests pass a folder of their own
+        load = readLoad();
+#endif
     auto same = [](double a, double b) { return (qIsNaN(a) && qIsNaN(b)) || a == b; };
-    if (same(cpu, m_cpu) && same(board, m_board) && source == m_boardSource)
+    if (same(cpu, m_cpu) && same(board, m_board) && source == m_boardSource && same(load, m_load))
         return;
     m_cpu = cpu;
     m_board = board;
     m_boardSource = source;
+    m_load = load;
     emit changed();
 }
+
+#ifdef Q_OS_WIN
+double HostTemps::readLoad() {
+    FILETIME idleTime, kernelTime, userTime;
+    if (!GetSystemTimes(&idleTime, &kernelTime, &userTime))
+        return qQNaN();
+    const quint64 idle = ticks(idleTime), total = ticks(kernelTime) + ticks(userTime); // kernel includes idle
+    const quint64 idleDelta = idle - m_idle, totalDelta = total - m_total;
+    const bool first = m_total == 0;
+    m_idle = idle;
+    m_total = total;
+    if (first || totalDelta == 0) // a load needs two samples
+        return first ? qQNaN() : m_load;
+    return qRound(qBound(0.0, 100.0 * (1.0 - double(idleDelta) / double(totalDelta)), 100.0));
+}
+#endif

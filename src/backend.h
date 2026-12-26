@@ -212,6 +212,9 @@ private:
     int m_openAttempts = 0;
     int m_missedBeats = 0;
     int m_goodBeats = 0; // heartbeats answered since the port opened
+    int m_idleBeats = 0; // beats in a row the board says the TEC rests while we are cooling
+    int m_steadyBeats = 0;
+    int m_resumes = 0; // times the TEC was turned on again since it last ran steadily
     bool m_resetSent = false; // once per connection
 
     bool m_hasReadings = false;
@@ -234,6 +237,8 @@ private:
     int m_pumpPwm = -1;
     void sendPwm(quint8 op, int percent);
     void beginCooling(const QString &detail);
+    void sendCooling();
+    void checkStillCooling();
     double m_sentDewPoint = 0; // the dew point the last offset was worked out from
     void sendTarget();
     QString m_coolStopReason;
