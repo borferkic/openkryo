@@ -87,12 +87,8 @@
   "Relative humidity at the board. With the temperature it sets the dew point.": "Relative humidity at the board. With the temperature it sets the dew point.",
   "Dew point": "Dew point",
   "Any surface colder than this gets wet.": "Any surface colder than this gets wet.",
-  "TEC temperature": "TEC temperature",
   "The cold plate the Peltier cells cool: the number the modes hold.": "The cold plate the Peltier cells cool: the number the modes hold.",
-  "Fan": "Fan",
-  "The radiator fans plugged into the controller board.": "The radiator fans plugged into the controller board.",
   "Pump": "Pump",
-  "The pump carries the Peltier's heat to the radiator. Cooling needs it turning.": "The pump carries the Peltier's heat to the radiator. Cooling needs it turning.",
   "Below the dew point: condensation": "Below the dew point: condensation",
   "Close to the dew point": "Close to the dew point",
   "Safely above the dew point": "Safely above the dew point",
@@ -111,7 +107,6 @@
   "Below the dew point. Only with the socket insulated.": "Below the dew point. Only with the socket insulated.",
   "Tick \"Socket insulated\" below to enable it.": "Tick \"Socket insulated\" below to enable it.",
   "Socket insulated": "Socket insulated",
-  "Status": "Status",
   "TEC": "TEC",
   "%1 V": "%1 V",
   "%1 A": "%1 A",
@@ -208,5 +203,8 @@
   "The service sets this mode as soon as the board is ready after the computer starts. It does not depend on the window.": "The service sets this mode as soon as the board is ready after the computer starts. It does not depend on the window.",
   "CPU load": "CPU load",
   "How busy the processor is, all its cores together.": "How busy the processor is, all its cores together.",
-  "Stopped: the board keeps turning the TEC off. Look at Diagnostics.": "Stopped: the board keeps turning the TEC off. Look at Diagnostics."
+  "Stopped: the board keeps turning the TEC off. Look at Diagnostics.": "Stopped: the board keeps turning the TEC off. Look at Diagnostics.",
+  "TEC plate": "TEC plate",
+  "Load %1 %": "Load %1 %",
+  "Target %1 °C": "Target %1 °C"
 }

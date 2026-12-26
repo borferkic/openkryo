@@ -87,12 +87,8 @@
   "Relative humidity at the board. With the temperature it sets the dew point.": "Humedad relativa en la placa. Junto con la temperatura fija el punto de condensación.",
   "Dew point": "Punto de condensación",
   "Any surface colder than this gets wet.": "Cualquier superficie más fría que esto se moja.",
-  "TEC temperature": "Temperatura del TEC",
   "The cold plate the Peltier cells cool: the number the modes hold.": "La placa fría que enfrían las celdas Peltier: la temperatura que mantienen los modos.",
-  "Fan": "Ventilador",
-  "The radiator fans plugged into the controller board.": "Los ventiladores del radiador conectados a la placa controladora.",
   "Pump": "Bomba",
-  "The pump carries the Peltier's heat to the radiator. Cooling needs it turning.": "La bomba lleva el calor del Peltier al radiador. Para enfriar tiene que girar.",
   "Below the dew point: condensation": "Bajo el punto de condensación: condensación",
   "Close to the dew point": "Cerca del punto de condensación",
   "Safely above the dew point": "Con margen sobre el punto de condensación",
@@ -111,7 +107,6 @@
   "Below the dew point. Only with the socket insulated.": "Bajo el punto de condensación. Solo con el socket aislado.",
   "Tick \"Socket insulated\" below to enable it.": "Marca «Socket aislado» abajo para activarlo.",
   "Socket insulated": "Socket aislado",
-  "Status": "Estado",
   "TEC": "TEC",
   "%1 V": "%1 V",
   "%1 A": "%1 A",
@@ -208,5 +203,8 @@
   "The service sets this mode as soon as the board is ready after the computer starts. It does not depend on the window.": "El servicio pone este modo en cuanto la placa está lista tras encender el equipo. No depende de la ventana.",
   "CPU load": "Carga de la CPU",
   "How busy the processor is, all its cores together.": "Lo ocupado que está el procesador, con todos sus núcleos.",
-  "Stopped: the board keeps turning the TEC off. Look at Diagnostics.": "Detenido: la placa apaga el TEC una y otra vez. Mira Diagnóstico."
+  "Stopped: the board keeps turning the TEC off. Look at Diagnostics.": "Detenido: la placa apaga el TEC una y otra vez. Mira Diagnóstico.",
+  "TEC plate": "Placa TEC",
+  "Load %1 %": "Carga %1 %",
+  "Target %1 °C": "Objetivo %1 °C"
 }
