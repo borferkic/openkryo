@@ -54,19 +54,16 @@ jobs:
           arch: win64_mingw
           modules: qtserialport
           tools: 'tools_mingw1310'
-      # Built and packed as in release.yml, so a Windows problem shows before the tag.
-      - name: Build and bundle Qt
+      - name: Build the installer
         shell: pwsh
         run: |
           $env:PATH = "$env:IQTA_TOOLS\mingw1310_64\bin;$env:PATH"
-          cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Release
-          cmake --build build --target openkryo
-          if ($LASTEXITCODE) { exit $LASTEXITCODE }
-          New-Item -ItemType Directory openkryo | Out-Null
-          Copy-Item build\openkryo.exe, LICENSE openkryo
-          windeployqt --qmldir src --no-translations openkryo\openkryo.exe
+          packaging/windows/build.ps1
       - uses: actions/upload-artifact@v4
         with:
-          name: openkryo-windows-x64
-          path: openkryo
+          name: openkryo-windows-x64-setup
+          path: openkryo-*-windows-x64-setup.exe
           retention-days: 14
+      - name: Install, open and uninstall
+        shell: pwsh
+        run: packaging/windows/test-installer.ps1

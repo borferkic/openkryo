@@ -76,7 +76,7 @@
   "since %1": "siden %1",
   "Press ? for shortcuts": "Tryk ? for genveje",
   "CPU": "CPU",
-  "The processor package, from Linux (coretemp). TjMax is 105 °C.": "Processorpakken, fra Linux (coretemp). TjMax er 105 °C.",
+  "The processor package's own sensor.": "Processorens egen sensor.",
   "%1 °C": "%1 °C",
   "Motherboard": "Bundkort",
   "From the ACPI thermal zone: an approximation. The motherboard's own sensor needs its Super I/O driver loaded.": "Fra ACPI-termozonen: en tilnærmelse. Bundkortets egen sensor kræver, at Super I/O-driveren er indlæst.",

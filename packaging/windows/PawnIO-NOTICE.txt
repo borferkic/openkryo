@@ -1,0 +1,6 @@
+IntelMSR.bin is a signed module of PawnIO, by namazso, distributed unmodified under the
+GNU Lesser General Public License 2.1 (https://www.gnu.org/licenses/old-licenses/lgpl-2.1.html).
+Source code: https://github.com/namazso/PawnIO.Modules (release 0.2.11).
+
+The PawnIO driver is a separate program, downloaded from its official release and installed
+by its own installer: https://pawnio.eu

@@ -5,6 +5,8 @@
 
 #ifdef Q_OS_WIN
 #include <windows.h>
+
+#include "cpushare.h"
 #endif
 
 namespace {
@@ -27,6 +29,21 @@ bool readTicks(qint64 &idle, qint64 &total) {
     idle = ticks(idleTime);
     total = ticks(kernelTime) + ticks(userTime); // kernel includes idle
     return true;
+}
+// What the sensor service last read; NaN while it isn't installed, running or able to read.
+double readSensorService() {
+    const HANDLE mapping = OpenFileMappingW(FILE_MAP_READ, FALSE, CpuShare::kName);
+    if (!mapping)
+        return qQNaN();
+    double celsius = qQNaN();
+    if (const void *view = MapViewOfFile(mapping, FILE_MAP_READ, 0, 0, sizeof(LONG64))) {
+        double value = 0;
+        if (CpuShare::unpack(*static_cast<const volatile LONG64 *>(view), GetTickCount64(), value))
+            celsius = value;
+        UnmapViewOfFile(view);
+    }
+    CloseHandle(mapping);
+    return celsius;
 }
 #else
 bool readTicks(qint64 &idle, qint64 &total) {
@@ -83,8 +100,12 @@ void HostTemps::refresh() {
     const double board = qIsNaN(superio) ? acpi : superio;
     const QString source = !qIsNaN(superio) ? "superio" : !qIsNaN(acpi) ? "acpi" : "";
     double load = qQNaN();
-    if (m_root == QLatin1String("/sys/class/hwmon")) // the tests pass a folder of their own
+    if (m_root == QLatin1String("/sys/class/hwmon")) { // the tests pass a folder of their own
         load = readLoad();
+#ifdef Q_OS_WIN
+        cpu = readSensorService();
+#endif
+    }
     auto same = [](double a, double b) { return (qIsNaN(a) && qIsNaN(b)) || a == b; };
     if (same(cpu, m_cpu) && same(board, m_board) && source == m_boardSource && same(load, m_load))
         return;

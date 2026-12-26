@@ -1,1 +1,4 @@
 /build/
+dist/
+openkryo-*-setup.exe
+install.log

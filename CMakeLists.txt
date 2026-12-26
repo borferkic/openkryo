@@ -1,5 +1,5 @@
 cmake_minimum_required(VERSION 3.21)
-project(openkryo VERSION 1.5.0 LANGUAGES CXX)
+project(openkryo VERSION 1.5.1 LANGUAGES CXX)
 
 set(CMAKE_CXX_STANDARD 17)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
@@ -39,8 +39,17 @@ endif()
 add_executable(openkryo src/main.cpp src/resources.qrc)
 target_link_libraries(openkryo PRIVATE openkryo_core)
 if(WIN32)
-  # No console window behind the app.
+  # No console window behind the app, and its icon in Explorer and the taskbar.
   set_target_properties(openkryo PROPERTIES WIN32_EXECUTABLE ON)
+  enable_language(RC)
+  target_sources(openkryo PRIVATE packaging/windows/openkryo.rc)
+  # The service that reads the processor's temperature: no Qt, nothing to find beside it.
+  add_executable(openkryo-sensor sensor/openkryo-sensor.cpp)
+  set_target_properties(openkryo-sensor PROPERTIES AUTOMOC OFF AUTORCC OFF)
+  target_link_libraries(openkryo-sensor PRIVATE advapi32)
+  if(MINGW)
+    target_link_options(openkryo-sensor PRIVATE -static)
+  endif()
 endif()
 
 # The tests load the real Main.qml, so they carry the resources too.

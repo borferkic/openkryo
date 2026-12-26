@@ -766,12 +766,12 @@ ApplicationWindow {
                                     Item { Layout.fillWidth: true }
                                     Gauge {
                                         size: overview.width < 690 ? 0.88 : 1
-                                        // Windows gives no CPU temperature: there the dial shows the load.
+                                        // Without a CPU temperature (Windows without the sensor service) the dial shows the load.
                                         readonly property bool loadOnly: isNaN(host.cpuTemp) && !isNaN(host.cpuLoad)
                                         objectName: "cpuTemp"
                                         title: loadOnly ? qsTr("CPU load") : qsTr("CPU")
                                         hint: loadOnly ? qsTr("How busy the processor is, all its cores together.")
-                                                       : qsTr("The processor package, from Linux (coretemp). TjMax is 105 °C.")
+                                                       : qsTr("The processor package's own sensor.")
                                         value: loadOnly ? host.cpuLoad : host.cpuTemp
                                         from: loadOnly ? 0 : 20
                                         to: loadOnly ? 100 : 105

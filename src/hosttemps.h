@@ -5,7 +5,8 @@
 
 // The PC's own temperatures, from Linux hwmon: the CPU package (coretemp) and the
 // motherboard (its Super I/O chip, or the ACPI thermal zone when no driver is loaded).
-// And the CPU's load, which is all that is read on Windows.
+// And the CPU's load. On Windows the CPU's temperature comes from OpenKryo's sensor
+// service, and the motherboard isn't read.
 class HostTemps : public QObject {
     Q_OBJECT
     Q_PROPERTY(double cpuTemp READ cpuTemp NOTIFY changed)

@@ -71,17 +71,28 @@ static const char *kRunKey = "HKEY_CURRENT_USER\\Software\\Microsoft\\Windows\\C
 
 bool Options::autostart() const { return QSettings(kRunKey, QSettings::NativeFormat).contains("OpenKryo"); }
 
+static QString runCommand() {
+    return "\"" + QDir::toNativeSeparators(QCoreApplication::applicationFilePath()) + "\" --background";
+}
+
+void Options::refreshAutostart() {
+    if (autostart())
+        QSettings(kRunKey, QSettings::NativeFormat).setValue("OpenKryo", runCommand());
+}
+
 void Options::setAutostart(bool on) {
     if (on == autostart())
         return;
     QSettings run(kRunKey, QSettings::NativeFormat);
     if (on)
-        run.setValue("OpenKryo", "\"" + QDir::toNativeSeparators(QCoreApplication::applicationFilePath()) + "\" --background");
+        run.setValue("OpenKryo", runCommand());
     else
         run.remove("OpenKryo");
     emit autostartChanged();
 }
 #else
+void Options::refreshAutostart() {}
+
 bool Options::autostart() const { return QFile::exists(autostartPath()); }
 
 void Options::setAutostart(bool on) {

@@ -17,7 +17,7 @@
 
 **A Linux and Windows app for the Cooler Master ML360 Sub-Zero / Intel Cryo Cooling controller: it watches the board and the PC's temperatures, runs the TEC in cooling modes that follow the dew point, and controls the fans and the pump, without the Intel Cryo app.**
 
-Latest release: `1.5.0`, for Linux and Windows. Download it from [Releases](https://github.com/borferkic/openkryo/releases): `openkryo-<version>-linux-x86_64.tar.gz` or `openkryo-<version>-windows-x64.zip`.
+Latest release: `1.5.1`, for Linux and Windows. Download it from [Releases](https://github.com/borferkic/openkryo/releases): `openkryo-<version>-linux-x86_64.tar.gz` or `openkryo-<version>-windows-x64-setup.exe`.
 
 <div align="center">
   <img alt="Overview with live readings from the Cryo board" src="docs/images/overview.png" width="520" />
@@ -30,7 +30,7 @@ Latest release: `1.5.0`, for Linux and Windows. Download it from [Releases](http
 ## Features
 
 - **Readings**
-  - CPU load, CPU and motherboard temperatures (the temperatures only on Linux), and the Cryo board's own temperature, humidity, dew point, TEC temperature, fan and pump speed.
+  - CPU load and temperature, motherboard temperature (only on Linux), and the Cryo board's own temperature, humidity, dew point, TEC temperature, fan and pump speed.
   - How far the cold plate is from the dew point, in green, orange or red.
 - **Cooling modes**
   - `Off`: the pump and fans cool like an ordinary liquid cooler.
@@ -76,7 +76,7 @@ Latest release: `1.5.0`, for Linux and Windows. Download it from [Releases](http
 3. Connect the board's USB cable and its 12 V PCIe power, with the coolant loop running.
 4. Pick a cooling mode in `Overview`, or right click the bar widget.
 
-On Windows: download `openkryo-<version>-windows-x64.zip` from [Releases](https://github.com/borferkic/openkryo/releases), unzip it and run `openkryo.exe`. It needs no udev rule; it finds the board's COM port by its USB id.
+On Windows: download `openkryo-<version>-windows-x64-setup.exe` from [Releases](https://github.com/borferkic/openkryo/releases) and run it. It needs no udev rule; it finds the board's COM port by its USB id.
 
 > [!IMPORTANT]
 > Never turn the TEC on without the coolant loop running. Below the dew point the cold plate condenses:
@@ -90,7 +90,7 @@ On Windows: download `openkryo-<version>-windows-x64.zip` from [Releases](https:
 ## Requirements
 
 - Linux with Qt 6 (Quick, Quick Controls 2, Widgets, Svg, DBus, Network) and CMake. The bar widget needs Omarchy.
-- Or Windows 10/11 x64: the release zip already carries Qt.
+- Or Windows 10/11 x64: the installer already carries Qt.
 - The Intel Cryo Cooling controller (USB `2fe3:0100`, "GEN2 TEC CONTROL") with its 12 V PCIe power connected.
 
 ## How it works
@@ -151,9 +151,11 @@ Building needs a C++17 compiler, CMake 3.21 or later, and the Qt 6 development p
 ### Windows
 
 What works the same: the board readings, the cooling modes, fans and pump, the tray icon and starting at login.
-What is Linux only: the Omarchy bar widget, the PC's CPU and motherboard temperatures (they come from Linux hwmon), and `Check for updates` (download the new zip from Releases instead).
+What is Linux only: the Omarchy bar widget, the motherboard's temperature (it comes from Linux hwmon), and `Check for updates` (download the new installer from Releases instead).
 
-The Windows build uses Qt 6 with Qt Serial Port and MinGW; `.github/workflows/release.yml` builds the zip when a `windows-v*` tag is pushed, and the Linux package when a `v*` tag is.
+The CPU temperature needs a kernel driver on Windows. The installer downloads the official [PawnIO](https://pawnio.eu) driver and adds a small service, `OpenKryoSensor`, that only reads the temperature; OpenKryo itself runs without administrator rights. It works on Intel processors. Without it, the dial shows the CPU load. Uninstalling OpenKryo leaves PawnIO, which other programs may share.
+
+The Windows build uses Qt 6 with Qt Serial Port and MinGW; `.github/workflows/release.yml` builds the installer (`packaging/windows`) when a `windows-v*` tag is pushed, and the Linux package when a `v*` tag is.
 
 ## Project structure
 
@@ -191,12 +193,12 @@ If you like OpenKryo and find it useful, you can support its development through
 
 **Una app de Linux y Windows para el controlador Cooler Master ML360 Sub-Zero / Intel Cryo Cooling: vigila la placa y las temperaturas del PC, hace funcionar el TEC en modos de refrigeración que siguen el punto de condensación y controla los ventiladores y la bomba, sin la app Intel Cryo.**
 
-Última versión: `1.5.0`, para Linux y Windows. Descárgala desde [Releases](https://github.com/borferkic/openkryo/releases): `openkryo-<versión>-linux-x86_64.tar.gz` o `openkryo-<versión>-windows-x64.zip`.
+Última versión: `1.5.1`, para Linux y Windows. Descárgala desde [Releases](https://github.com/borferkic/openkryo/releases): `openkryo-<versión>-linux-x86_64.tar.gz` o `openkryo-<versión>-windows-x64-setup.exe`.
 
 ### Funcionalidades
 
 - **Lecturas**
-  - Carga de la CPU, temperaturas de la CPU y la placa base (las temperaturas, solo en Linux), y de la propia placa Cryo: temperatura, humedad, punto de condensación, temperatura del TEC y velocidad de ventiladores y bomba.
+  - Carga y temperatura de la CPU, temperatura de la placa base (solo en Linux), y de la propia placa Cryo: temperatura, humedad, punto de condensación, temperatura del TEC y velocidad de ventiladores y bomba.
   - Lo lejos que está la placa fría del punto de condensación, en verde, naranja o rojo.
 - **Modos de refrigeración**
   - `Apagado`: la bomba y los ventiladores enfrían como una refrigeración líquida normal.
@@ -242,7 +244,7 @@ If you like OpenKryo and find it useful, you can support its development through
 3. Conecta el cable USB de la placa y su alimentación PCIe de 12 V, con el circuito de líquido funcionando.
 4. Elige un modo de refrigeración en `Resumen`, o con clic derecho en el widget de la barra.
 
-En Windows: descarga `openkryo-<versión>-windows-x64.zip` desde [Releases](https://github.com/borferkic/openkryo/releases), descomprímelo y ejecuta `openkryo.exe`. No necesita regla udev; encuentra el puerto COM de la placa por su id USB.
+En Windows: descarga `openkryo-<versión>-windows-x64-setup.exe` desde [Releases](https://github.com/borferkic/openkryo/releases) y ejecútalo. No necesita regla udev; encuentra el puerto COM de la placa por su id USB.
 
 > [!IMPORTANT]
 > Nunca enciendas el TEC sin que el circuito de líquido esté circulando. Por debajo del punto de condensación la placa fría
@@ -256,7 +258,7 @@ En Windows: descarga `openkryo-<versión>-windows-x64.zip` desde [Releases](http
 ### Requisitos
 
 - Linux con Qt 6 (Quick, Quick Controls 2, Widgets, Svg, DBus, Network) y CMake. El widget de la barra necesita Omarchy.
-- O Windows 10/11 x64: el zip de la release ya incluye Qt.
+- O Windows 10/11 x64: el instalador ya incluye Qt.
 - El controlador Intel Cryo Cooling (USB `2fe3:0100`, "GEN2 TEC CONTROL") con su alimentación PCIe de 12 V conectada.
 
 ### Privacidad y seguridad
@@ -292,9 +294,11 @@ Para compilar se necesita un compilador de C++17, CMake 3.21 o posterior y los p
 #### Windows
 
 Funciona igual: las lecturas de la placa, los modos de refrigeración, ventiladores y bomba, el icono de la bandeja y el inicio con la sesión.
-Solo en Linux: el widget de la barra de Omarchy, las temperaturas de CPU y placa base del PC (vienen de hwmon de Linux) y `Buscar actualizaciones` (en Windows se descarga el zip nuevo desde Releases).
+Solo en Linux: el widget de la barra de Omarchy, la temperatura de la placa base (viene de hwmon de Linux) y `Buscar actualizaciones` (en Windows se descarga el instalador nuevo desde Releases).
 
-La versión de Windows usa Qt 6 con Qt Serial Port y MinGW; `.github/workflows/release.yml` compila el zip al subir una etiqueta `windows-v*`, y el paquete de Linux al subir una `v*`.
+Leer la temperatura de la CPU en Windows requiere un controlador. El instalador descarga el oficial, [PawnIO](https://pawnio.eu), y añade un servicio pequeño, `OpenKryoSensor`, que solo lee la temperatura; OpenKryo funciona sin permisos de administrador. Sirve para procesadores Intel. Sin él, el reloj muestra la carga de la CPU. Al desinstalar OpenKryo se conserva PawnIO, porque otros programas pueden usarlo.
+
+La versión de Windows usa Qt 6 con Qt Serial Port y MinGW; `.github/workflows/release.yml` compila el instalador (`packaging/windows`) al subir una etiqueta `windows-v*`, y el paquete de Linux al subir una `v*`.
 
 ### Licencia y contribuciones
 

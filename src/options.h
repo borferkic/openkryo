@@ -23,6 +23,8 @@ public:
 
     bool autostart() const;
     void setAutostart(bool on);
+    // Windows: points the login entry at this copy, after OpenKryo moved to another folder.
+    void refreshAutostart();
     bool tray() const { return m_tray; }
     void setTray(bool on);
     bool closeToTray() const { return m_tray && m_closeToTray; }

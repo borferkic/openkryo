@@ -23,6 +23,7 @@
 #endif
 #include <cstdlib>
 
+#include "cpushare.h"
 #include "backend.h"
 #include "hosttemps.h"
 #include "options.h"
@@ -1424,6 +1425,16 @@ private slots:
         host.refresh();
         QCOMPARE(host.boardTemp(), 33.5);
         QCOMPARE(host.boardSource(), QString("superio"));
+    }
+
+    // The Windows sensor service hands the temperature over in one number.
+    void theSensorServicesReadingGoesStale() {
+        const qint64 value = CpuShare::pack(500000, 41.0);
+        double celsius = 0;
+        QVERIFY(CpuShare::unpack(value, 502000, celsius));
+        QCOMPARE(celsius, 41.0);
+        QVERIFY(!CpuShare::unpack(value, 500000 + CpuShare::kStaleMs + 1, celsius)); // the service is gone
+        QVERIFY(!CpuShare::unpack(0, 500, celsius)); // nothing read yet
     }
 
     void theProcessorLoadIsAPercentage() {
