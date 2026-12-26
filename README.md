@@ -53,7 +53,7 @@ Latest release: `1.5.1`, for Linux and Windows. Download it from [Releases](http
   - Tray icon with a quick menu: modes, fans and pump at maximum, `Turn the TEC off now`, `Restart the Cryo board…`, and `Quit OpenKryo…` with a confirmation.
   - `Start with the system`, `Close to the tray`, `Minimize to the tray` and desktop notices (board disconnected, below the dew point, CPU over 90 °C).
   - `Mode when the system starts`: the service sets that mode (Quiet, Power, Kryo or Custom) as soon as the board is ready after boot, with or without the window.
-  - `Check for updates` against this repository's tags.
+  - `Check for updates` against this repository's releases, without a GitHub account.
   - Single instance: opening it again shows the window already open.
   - English, Spanish and Danish, following Omarchy's language and theme live.
 
@@ -121,7 +121,7 @@ Each mode sends a set point offset relative to the dew point (op `0x14`), the PI
 ## Privacy and safety
 
 - **What it changes**: only the Cryo board's settings (mode, set point, fan and pump speed). It turns the TEC off when it quits.
-- **No telemetry**: no analytics. The only network request is `Check for updates`, which asks GitHub for this repository's tags through your `gh` login.
+- **No telemetry**: no analytics. The only network request is `Check for updates`, which asks GitHub for this repository's releases, without an account.
 - **Local data only**: settings in `~/.config/openkryo`, the log in `~/.local/state/openkryo/events.log`, and the bar widget's status in `$XDG_RUNTIME_DIR/openkryo/status.json`. On Windows: settings in the registry (`HKCU\Software\openkryo`) and the log in `%LOCALAPPDATA%\openkryo\openkryo\events.log`.
 
 ## Build and run
@@ -151,7 +151,7 @@ Building needs a C++17 compiler, CMake 3.21 or later, and the Qt 6 development p
 ### Windows
 
 What works the same: the board readings, the cooling modes, fans and pump, the tray icon and starting at login.
-What is Linux only: the Omarchy bar widget, the motherboard's temperature (it comes from Linux hwmon), and `Check for updates` (download the new installer from Releases instead).
+What is Linux only: the Omarchy bar widget and the motherboard's temperature (it comes from Linux hwmon). `Check for updates` works on both: on Windows it downloads the new installer.
 
 The CPU temperature needs a kernel driver on Windows. The installer downloads the official [PawnIO](https://pawnio.eu) driver and adds a small service, `OpenKryoSensor`, that only reads the temperature; OpenKryo itself runs without administrator rights. It works on Intel processors. Without it, the dial shows the CPU load. Uninstalling OpenKryo leaves PawnIO, which other programs may share.
 
@@ -294,7 +294,7 @@ Para compilar se necesita un compilador de C++17, CMake 3.21 o posterior y los p
 #### Windows
 
 Funciona igual: las lecturas de la placa, los modos de refrigeración, ventiladores y bomba, el icono de la bandeja y el inicio con la sesión.
-Solo en Linux: el widget de la barra de Omarchy, la temperatura de la placa base (viene de hwmon de Linux) y `Buscar actualizaciones` (en Windows se descarga el instalador nuevo desde Releases).
+Solo en Linux: el widget de la barra de Omarchy y la temperatura de la placa base (viene de hwmon de Linux). `Buscar actualizaciones` funciona en los dos: en Windows descarga el instalador nuevo.
 
 Leer la temperatura de la CPU en Windows requiere un controlador. El instalador descarga el oficial, [PawnIO](https://pawnio.eu), y añade un servicio pequeño, `OpenKryoSensor`, que solo lee la temperatura; OpenKryo funciona sin permisos de administrador. Sirve para procesadores Intel. Sin él, el reloj muestra la carga de la CPU. Al desinstalar OpenKryo se conserva PawnIO, porque otros programas pueden usarlo.
 

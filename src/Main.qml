@@ -1456,7 +1456,7 @@ ApplicationWindow {
                                     Button {
                                         objectName: "installUpdate"
                                         visible: options.updateStatus === "available" || options.updateStatus === "installing"
-                                        text: qsTr("Install %1").arg(options.latestVersion)
+                                        text: (Qt.platform.os === "windows" ? qsTr("Download %1") : qsTr("Install %1")).arg(options.latestVersion)
                                         enabled: options.updateStatus === "available"
                                         highlighted: true
                                         Material.roundedScale: theme.radius
@@ -1470,10 +1470,12 @@ ApplicationWindow {
                                              : options.updateStatus === "failed" ? win.warnColor : win.dimColor
                                         text: options.updateStatus === "checking" ? qsTr("Checking…")
                                             : options.updateStatus === "latest" ? qsTr("You have the latest version (%1).").arg(Qt.application.version)
-                                            : options.updateStatus === "available" ? qsTr("Version %1 is available. Installing it restarts the service: the TEC is off for about 20 seconds, then choose the mode again.").arg(options.latestVersion)
+                                            : options.updateStatus === "available" ? (Qt.platform.os === "windows"
+                                                ? qsTr("Version %1 is available. Download its installer, quit OpenKryo and run it.")
+                                                : qsTr("Version %1 is available. Installing it restarts the service: the TEC is off for about 20 seconds, then choose the mode again.")).arg(options.latestVersion)
                                             : options.updateStatus === "installing" ? qsTr("Downloading and building %1… OpenKryo reopens by itself when it is done.").arg(options.latestVersion)
                                             : options.updateStatus === "installFailed" ? qsTr("The update failed:") + "\n" + options.updateLog
-                                            : options.updateStatus === "failed" ? qsTr("Couldn't reach GitHub. Check the connection and the gh login.")
+                                            : options.updateStatus === "failed" ? qsTr("Couldn't reach GitHub. Check the connection.")
                                             : qsTr("Installed: version %1").arg(Qt.application.version)
                                     }
                                 }

@@ -10,6 +10,7 @@ Assert ((Setup) -eq 0) 'installs'
 Assert ((Get-Service OpenKryoSensor).Status -eq 'Running') 'the sensor service runs'
 Assert (Test-Path HKLM:\SYSTEM\CurrentControlSet\Services\PawnIO) 'the PawnIO driver is installed'
 Assert (Test-Path "$env:ProgramData\Microsoft\Windows\Start Menu\Programs\OpenKryo.lnk") 'is in the Start menu'
+Assert (Test-Path "$app\tls\qschannelbackend.dll") 'can reach GitHub over HTTPS'
 Add-Type -AssemblyName System.Drawing
 Assert ([Drawing.Icon]::ExtractAssociatedIcon("$app\openkryo.exe").Width -gt 0) 'has an icon'
 # A virtual machine may have no thermal registers, so the reading is shown, not required.
