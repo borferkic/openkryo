@@ -162,6 +162,15 @@ int main(int argc, char *argv[]) {
     app.setQuitOnLastWindowClosed(!options.closeToTray());
     QObject::connect(&options, &Options::trayChanged, &app, [&app, &options] { app.setQuitOnLastWindowClosed(!options.closeToTray()); });
     const bool background = app.arguments().contains("--background") && options.tray();
+#ifdef Q_OS_WIN
+    // Windows has no daemon: the instance started at login does its work. It sets the mode
+    // chosen for when the system starts, and keeps the log on disk.
+    if (!looking) {
+        backend.setPersistLog(true);
+        if (app.arguments().contains("--background"))
+            backend.setStartupMode(Options::savedStartupMode());
+    }
+#endif
 
     QQmlApplicationEngine engine;
     QObject::connect(&translator, &Translator::changed, &engine, &QQmlEngine::retranslate);

@@ -1306,7 +1306,9 @@ ApplicationWindow {
                                             { value: "insulated", text: qsTr("Kryo") },
                                             { value: "custom", text: qsTr("Custom") }
                                         ].filter(m => m.value !== "insulated" || backend.socketInsulated || options.startupMode === "insulated")
-                                        currentIndex: Math.max(0, indexOfValue(options.startupMode))
+                                        // Looked up in the model itself: indexOfValue() finds nothing until the list
+                                        // is complete, which left it on "Off" whatever was saved.
+                                        currentIndex: Math.max(0, model.findIndex(m => m.value === options.startupMode))
                                         onActivated: options.startupMode = currentValue
                                     }
                                 }

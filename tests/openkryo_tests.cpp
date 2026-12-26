@@ -1418,6 +1418,34 @@ private slots:
         QCOMPARE(backend.events().first().toMap().value("kind").toString(), QString("reset"));
     }
 
+    // The chosen mode was saved, but the list opened on "Off" (seen on Windows, 2026-12-26).
+    void theOptionsPageShowsTheSavedStartupMode() {
+        QTemporaryDir dir;
+        Translator translator(dir.path() + "/language");
+        Theme theme(dir.path());
+        Backend backend;
+        for (const QString &mode : {QString("off"), QString("quiet"), QString("power"), QString("custom")}) {
+            QSettings().setValue("startupMode", mode);
+            Options options;
+            HostTemps host(dir.path());
+            QQmlApplicationEngine engine;
+            engine.rootContext()->setContextProperty("translator", &translator);
+            engine.rootContext()->setContextProperty("theme", &theme);
+            engine.rootContext()->setContextProperty("backend", &backend);
+            engine.rootContext()->setContextProperty("options", &options);
+            engine.rootContext()->setContextProperty("host", &host);
+            engine.rootContext()->setContextProperty("startHidden", false);
+            engine.load(QUrl("qrc:/Main.qml"));
+            QVERIFY(!engine.rootObjects().isEmpty());
+            auto *window = qobject_cast<QQuickWindow *>(engine.rootObjects().first());
+            QVERIFY(window);
+            auto *list = window->findChild<QQuickItem *>("startupMode");
+            QVERIFY(list);
+            QCOMPARE(list->property("currentValue").toString(), mode);
+        }
+        QSettings().remove("startupMode");
+    }
+
     void windowLoadsAndAnswersTheKeyboard() {
         NEEDS_PTY();
         // A temp language and theme, so the test never depends on the desktop's.
